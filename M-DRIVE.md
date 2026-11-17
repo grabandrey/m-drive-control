@@ -1,0 +1,64 @@
+# M Drive 0.4.0
+
+Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots, OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
+
+The current preview uses a motorsport layout: RPM only (no speed gauge), a full-width horizontal tachometer at the top, and round engine-oil, coolant, gearbox-oil and intake-air instruments beneath it. A fifth gauge shows turbo pressure in bar from the read-only sport-display signal, converted using the vehicle’s pressure-unit setting. Unknown units, invalid/stale data and constant placeholder signals show `--`. Demo boost is simulated. Controls have transparent faces with only a lower rail; selection and press feedback use a red bottom-border glow. The map controls retain a request status beside their heading: sending, DME accepted after a matching positive echo, not confirmed, or demo (not sent). DME acceptance is not active-map readback. Numeric readouts use the bundled Ubuntu font instead of segmented vector digits. Both instrument-design settings use this layout; iDrive 7 selects a white live RPM band and iDrive 8 selects M light blue. Existing control behavior is unchanged.
+
+## Preview
+
+From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open http://localhost:8077. Python 3 and Node are needed; no BMW SDK is needed for offline preview. The emulator starts in demo mode. Its manual signal controls can exercise idle, high RPM and temperatures. Vehicle commands cannot leave demo mode.
+
+## Install with MGU Store
+
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.4.0-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+
+On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
+
+Open M Drive. Live vehicle data is the installed default; controls are disabled until Settings > Vehicle controls > MHD+ DME. This requires an MHD+ equipped DME with the corresponding live features. This app switches existing map slots; it does not flash or supply maps. Opening the app never issues a control command. Choose a slot or control explicitly. No commands are replayed on reconnect or restart.
+
+## Status and limitations
+
+- The native renderer is paced by display refresh, targeting 60 fps. Latest 0.3.0 isolated headless-emulator check: 53–56 displayed fps, roughly 0.05–0.09 ms drawing-command CPU time. The earlier 0.1.0 layout reached 60 fps. **A sustained 60 fps for the revised skins has not been verified on a head unit.** Cached dial face, smoothed needle, limited numeric refresh. Software fallback runs at 10 fps and uses the native bottom buttons; Next page selects maps, flaps or cooling.
+- The control protocol does not provide active-map readback. MHD has a Current Map logging parameter, but no compatible vehicle-specific decoder is included in this release. Controls start unknown, show only the last DME-accepted value, and clear that value after a failed/ambiguous command or link/settings change. An acknowledgement does not prove physical flap position or cooling behavior. External changes are not detected without a validated feedback profile (see below).
+- Cooling On requires a live RPM sample above 500 rpm. RPM expires after 5 seconds, temperature after 30 seconds. Getter polls every 2 seconds keep unchanged signals fresh; unavailable/invalid values display `--`.
+- MHD wire controls derive from the MIT upstream kit. Map switching was reported working upstream on MG1. Its cooling-On byte was inferred from a damaged capture; cooling and flap behavior **require validation on the intended vehicle**. No alternative ECU writes are attempted if a command is rejected.
+- ID7 and ID8 UI definitions are generated and the app is declared for both, but installation, firmware compatibility, SOME/IP signals and DME behavior have **not been tested on physical ID7 or ID8 hardware**. The offline emulator does not emulate UDS or the complete ID8 HMI.
+- No car connection or deployment has been attempted. Vehicle model/year/engine, software level and MHD version remain to be supplied for vehicle validation.
+
+## Checks and packaging
+
+```
+node kit/tools/test_mdrive.js
+node kit/tools/test_mdrive_boost.js
+python3 kit/tools/build.py --preview-only andrei_mdrive
+node kit/tools/emu.js andrei_mdrive --port 8077
+# Optional, while emulator runs, with Playwright/Chromium installed:
+PLAYWRIGHT_MODULE=/path/to/playwright node kit/tools/check_mdrive_browser.js
+python3 kit/tools/package_mdrive.py
+```
+
+`dist/andrei_mdrive` is an **offline preview only**, never install it. To build a regular `.tgz`/`.mgu` locally, obtain `oap-sdk` from your own unit per the upstream README, then run `python3 kit/tools/build.py andrei_mdrive`. The USB source route does this on the car through the Store.
+
+Built on [MGU App Kit](https://github.com/cauliflowermossgrape/idrive7-apps), revision `422957a85461826c1e8654d37c8ec66a94849f9c`. App/runtime MIT; renderer and its WebAssembly engine GPL-3.0-or-later with sources and notices included. See `apps/andrei_mdrive/NOTICE` and `kit/renderd/LICENSE`. Unaffiliated with BMW and MHD.
+
+## 0.2.0 cluster and temperature update
+
+Original vector artwork based on the geometry of [BMW G87 press photograph P90481844](https://www.press.bmwgroup.com/deutschland/photo/detail/P90481844/the-all-new-bmw-m2-interieur-10/2022). Blue speed scale, red RPM scale, gear readout, four smaller angular temperature gauges; all controls below the instruments. This is an adaptation, not BMW's original cluster software. The reference photo is not bundled.
+
+Gearbox: read-only EGS address 0x18, DID 6000, raw minus 40 °C, from the kit's G22-tested candidate. The unconfirmed DA12 candidate is deliberately unused. Intake: DME 0x12, F40F or OBD 01/0F, raw minus 40 °C. This is intake air temperature, not an assertion of a post-intercooler sensor. No DME/EGS writes are used for temperature acquisition.
+
+Temperature diagnostic reads run every 5 seconds only while the dashboard is visible and demo is off. Three consecutive failures back off to one attempt per minute; missing/rejected readings show --, and samples expire after 20 seconds. Manual gearboxes and unsupported EGS variants may not expose gearbox oil temperature. Validate scaling against the intended car. Demo gearbox/intake values are simulated and never used as live data.
+
+## 0.3.0 skins and map-feedback integration status
+
+Settings > Instrument design selects **iDrive 8 - G87** or **iDrive 7 - G80**, independently of head-unit generation. ID8 uses the angular blue/red scales; ID7 uses white curved shoulders with red live bands. Custom squared vector numerals and slanted M-style selectors replace the original round dial and rectangular controls. These are reference-based recreations adapted to the app, **not pixel-identical copies of BMW firmware, fonts or assets**.
+
+[MHD's official instructions](https://mhd-tuning.atlassian.net/wiki/spaces/MFS2/pages/11763743) confirm a Current Map logging parameter and that the cluster RPM indicator displays the selected slot while in the map menu. The RPM indicator also serves other live-menu pages. Normal engine RPM or a cruise/stalk press does not establish the selected map.
+
+`map_feedback.js` separates verified active-map samples, menu selection previews, and last requested maps. Active feedback wins over an app command and expires after 5 seconds. Cluster RPM is decoded only with an explicit fresh map-menu/page gate; it remains a selection preview, never a confirmed applied map. This logic is unit-tested.
+
+**Real vehicle synchronization is not enabled in this bundle.** No verified G-series Current Map signal/ROM profile or cluster-menu signal mapping has been obtained. The UI therefore says Live map unavailable or Last request; it does not pretend the last accepted command is a live read. The older N54 I8A0S memory definition found in pymhd was not reused for a G-series DME.
+
+To complete it, identify the car's model/year/engine, MHD build and DME software, then capture the live Current Map parameter while changing all four slots using the cluster controls. For SOME/IP integration, a validated `config.mapFeedback` profile provides `verified: true` and `signals` entries with `iface`, `field`, `instance`, `activePath`, and optional `zeroBased`. Those interface/field names must also appear in app.json signals permissions. A coherent cluster-menu event can additionally provide menuPath/menuActiveValue, pagePath/mapPageValue and rpmPath/rpmFactor. No guessed identifiers are bundled. A diagnostic rather than SOME/IP source still needs its vehicle-specific reader implemented after capturing that protocol.
+
+Additional test: `node kit/tools/test_mdrive_telemetry.js` covers stale/invalid temperatures, stopped polling, backoff, external active-map changes, invalid slots, menu gating and demo isolation.

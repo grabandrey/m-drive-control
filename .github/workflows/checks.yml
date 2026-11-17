@@ -1,0 +1,23 @@
+name: M Drive checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node kit/tools/test_mdrive.js
+      - run: node kit/tools/test_mdrive_map_ack.js
+      - run: node kit/tools/test_mdrive_boost.js
+      - run: node kit/tools/test_mdrive_telemetry.js
+      - run: node kit/tools/test_runtime.js
+      - run: python3 kit/tools/build.py --preview-only andrei_mdrive
+      - run: python3 kit/tools/validate_mdrive_store.py
+      - run: python3 kit/tools/package_mdrive.py
