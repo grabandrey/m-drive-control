@@ -5,35 +5,48 @@ const W=1600,H=520;
 const MAPS=require('./maps');
 const C={bg:'#050609',surface:'#131519',edge:'#34383f',text:'#f4f5f7',dim:'#9da5b0',blue:'#81c4ff',navy:'#16588e',red:'#ed172d'};
 function text(cv,s,x,y,size,color,align,font){cv.text(String(s),x,y,size,color||C.text,{font:font||'label',align:align||'left',literal:true});}
-// Control tiles: a faint face, a lower rail and, when selected, a red rail with underglow.
-const TILE_H=50;
-function tile(cv,x,y,w,selected,pending){
- cv.roundRect(x,y,w,TILE_H,6,selected?'#1a1d22':'#101216');
- cv.line(x+4,y+TILE_H-1,x+w-4,y+TILE_H-1,selected?3:1,selected?C.red:pending?'#a59a7e':'#373c43');
- if(selected)for(let i=0;i<6;i++)cv.fillRect(x+6+i,y+TILE_H+1+i,w-12-i*2,1,'#ed172d'+Math.round(95*Math.pow(1-i/6,2)).toString(16).padStart(2,'0'));
+// Controls are segmented groups: a dark pill-shaped track, and a red pill behind the selected option that
+// slides to the new option (a spring, about a third of a second) and fades in or out when the state is known or not.
+const TILE_H=50,PAD=4,R=TILE_H/2;
+const lastPill={};
+function segment(cv,G,key,x,y,w,n,sel,pending){
+ const ow=(w-PAD*2)/n,at=i=>x+PAD+i*ow;
+ cv.roundRect(x,y,w,TILE_H,R,'#101216');
+ // Thin dividers between options the pill is not on.
+ for(let i=1;i<n;i++)if(sel!==i&&sel!==i-1)cv.fillRect(at(i),y+14,1,TILE_H-28,'#2a2e34');
+ // A requested option still waiting for the DME: a dim pill outline.
+ if(Number.isInteger(pending)&&pending!==sel)cv.strokeRoundRect(at(pending)+1,y+PAD+1,ow-2,TILE_H-PAD*2-2,R-PAD-1,1.5,'#a59a7e');
+ // First known state: the pill appears where it belongs (fading in) instead of sliding from the left.
+ if(Number.isInteger(sel)){if(!Number.isInteger(lastPill[key]))G.smooth('pill-x-'+key,null);lastPill[key]=sel;}
+ const target=Number.isInteger(lastPill[key])?at(lastPill[key]):x+PAD;
+ const px=G.smooth('pill-x-'+key,target,18),alpha=Math.max(0,Math.min(1,G.smooth('pill-a-'+key,Number.isInteger(sel)?1:0,18)));
+ if(alpha>0.01){
+  const hex=a=>Math.round(255*a*alpha).toString(16).padStart(2,'0');
+  cv.roundRect(px-3,y+PAD-3,ow+6,TILE_H-PAD*2+6,R-PAD+3,'#ed172d'+hex(0.18));
+  cv.roundRect(px,y+PAD,ow,TILE_H-PAD*2,R-PAD,'#d8142a'+hex(1));
+ }
+ return {ow,at,on:i=>alpha>0.5&&Math.abs(px-at(i))<ow/2};
 }
-function button(cv,x,y,w,label,selected,run,key,disabled,pending){
- tile(cv,x,y,w,selected,pending);
- text(cv,label,x+w/2,y+33,22,disabled?C.dim:C.text,'center','bold');
- if(cv.own&&!disabled)cv.target(x,y,w,TILE_H,run,key,0,'underline');
+function option(cv,seg,i,y,label,run,key,disabled){
+ const x=seg.at(i);
+ text(cv,label,x+seg.ow/2,y+33,22,disabled?C.dim:C.text,'center','bold');
+ if(cv.own&&!disabled)cv.target(x,y,seg.ow,TILE_H,run,key,R);
 }
-// A map tile: slot number, power, and burble level (red for max, blue for low, grey for OEM).
+// A map option: slot number, power, and burble level (red for max, blue for low, grey for OEM; white on the pill).
 const BURBLE_COLOR={max:C.red,low:C.blue,oem:C.dim};
-function mapTile(cv,x,y,w,m,selected,run,disabled,pending){
- tile(cv,x,y,w,selected,pending);
+function mapOption(cv,seg,i,y,m,run,disabled){
+ const x=seg.at(i),w=seg.ow,onPill=seg.on(i);
  const tw=(str,size,font)=>cv.textWidth?cv.textWidth(String(str),size,{font,literal:true}):String(str).length*size*0.55;
  const mid=x+w/2,label=MAPS.BURBLES[m.burbles].toUpperCase();
- text(cv,m.slot,x+10,y+20,14,selected?C.red:C.dim,'left','bold');
- // Line 1: power, centred.
+ text(cv,m.slot,x+16,y+21,14,onPill?C.text:C.dim,'left','bold');
  const hpW=tw(m.hp,25,'num')+5+tw('HP',15,'bold'),hx=mid-hpW/2;
  text(cv,m.hp,hx,y+24,25,disabled?C.dim:C.text,'left','num');
- text(cv,'HP',hx+hpW,y+24,15,C.dim,'right','bold');
- // Line 2: burble level as three bars (max 3, low 1, OEM none) and its name, centred.
- const lit=m.burbles==='max'?3:m.burbles==='low'?1:0,color=BURBLE_COLOR[m.burbles];
+ text(cv,'HP',hx+hpW,y+24,15,onPill?C.text:C.dim,'right','bold');
+ const lit=m.burbles==='max'?3:m.burbles==='low'?1:0,color=onPill?C.text:BURBLE_COLOR[m.burbles];
  const bw=tw(label,13,'bold'),bx=mid-(bw+22)/2;
- for(let i=0;i<3;i++){const hgt=4+i*2;cv.fillRect(bx+i*6,y+41-hgt,4,hgt,i<lit?color:'#373c43');}
+ for(let k=0;k<3;k++){const hgt=4+k*2;cv.fillRect(bx+k*6,y+41-hgt,4,hgt,k<lit?color:onPill?'#ffffff55':'#373c43');}
  text(cv,label,bx+22,y+41,13,disabled?C.dim:color,'left','bold');
- if(cv.own&&!disabled)cv.target(x,y,w,TILE_H,run,'map'+m.slot,0,'underline');
+ if(cv.own&&!disabled)cv.target(x,y,w,TILE_H,run,'map'+m.slot,R);
 }
 const TEMP_SPECS=[
  {key:'oil',label:'ENGINE OIL',min:40,max:160,color:C.red},
@@ -102,14 +115,19 @@ function draw(cv,G,t,v,act){
  const mapLabel=ack?'Map '+ack.slot+' · '+ackLabels[ack.status]:v.mapStatus.label;
  const mapColor=ack?(ack.status==='accepted'||ack.status==='sending'?C.blue:ack.status==='unconfirmed'||ack.status==='unavailable'?C.red:C.dim):C.dim;
  text(cv,mapLabel,742,380+controlsDown,16,mapColor,'right');
- MAPS.MAPS.forEach((m,i)=>mapTile(cv,30+i*182,y,170,m,v.mapStatus.active===m.slot,()=>act('map',m.slot),v.busy,v.mapStatus.requested===m.slot));
+ const slots=MAPS.MAPS.map(m=>m.slot),idx=n=>{const i=slots.indexOf(n);return i<0?null:i;};
+ const maps=segment(cv,G,'map',30,y,716,4,idx(v.mapStatus.active),idx(v.mapStatus.requested));
+ MAPS.MAPS.forEach((m,i)=>mapOption(cv,maps,i,y,m,()=>act('map',m.slot),v.busy));
  text(cv,'EXHAUST FLAPS',790,380+controlsDown,18,C.dim,'left','bold');
- ['OEM','OPEN','CLOSED'].forEach((m,i)=>button(cv,790+i*124,y,116,m==='OPEN'?'Open':m==='CLOSED'?'Closed':'OEM',v.state.flap===m,()=>act('flap',m),'flap'+m,v.busy));
+ const FLAPS=['OEM','OPEN','CLOSED'],fi=FLAPS.indexOf(v.state.flap);
+ const flaps=segment(cv,G,'flap',790,y,364,3,fi<0?null:fi);
+ FLAPS.forEach((m,i)=>option(cv,flaps,i,y,m==='OPEN'?'Open':m==='CLOSED'?'Closed':'OEM',()=>act('flap',m),'flap'+m,v.busy));
  text(cv,'MAX COOLING',1180,380+controlsDown,18,C.dim,'left','bold');
- button(cv,1180,y,190,'On',v.state.cooling===true,()=>act('cooling',true),'coolOn',v.busy);
- button(cv,1380,y,190,'Off',v.state.cooling===false,()=>act('cooling',false),'coolOff',v.busy);
+ const cool=segment(cv,G,'cool',1180,y,390,2,v.state.cooling===true?0:v.state.cooling===false?1:null);
+ option(cv,cool,0,y,'On',()=>act('cooling',true),'coolOn',v.busy);
+ option(cv,cool,1,y,'Off',()=>act('cooling',false),'coolOff',v.busy);
  const note=cv.own?v.note:['Maps','Exhaust flaps','Max cooling'][v.page]+' - use the bottom buttons';
- text(cv,note,30,y+TILE_H+34,16,v.busy?C.blue:C.dim);
+ text(cv,note,30,y+TILE_H+30,16,v.busy?C.blue:C.dim);
  return cv;
 }
 module.exports={draw,W,H,TEMP_SPECS};
