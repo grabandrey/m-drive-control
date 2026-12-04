@@ -1,4 +1,4 @@
-# M Drive 0.5.2
+# M Drive 0.6.0
 
 Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, max burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.5.2-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.6.0-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -74,3 +74,9 @@ The control row moves up: section headings at 380 and 50 px tiles at 390-440, so
 ## 0.5.2 sliding pill
 
 Each control group (maps, exhaust flaps, max cooling) is a segmented control: a dark pill-shaped track with its options side by side, and a red pill behind the selected one. Selecting another option slides the pill there (a spring, about a third of a second, at the display's frame rate); when the state becomes known the pill fades in where it belongs, and it fades out when the state is cleared (reconnect, settings change, failed command). Text on the pill turns white, including the map's burble label and bars. A map requested but not yet confirmed shows a dim pill outline. The kit's press flash and controller focus ring are pill-shaped to match. In the software fallback (10 fps) the slide is coarser.
+
+## 0.6.0 bigger controls, map pill on the car, status popup
+
+- The map group now gets the red pill on the car too: it follows a verified live map read-back when one is configured, otherwise the map the DME accepted (before, it followed only the read-back, which no bundled profile provides, so on the car the map pill never showed). A map being sent shows a pill outline.
+- All controls are bigger: 64 px tiles (were 50), option labels at 27 px, map power at 32 px and burble labels at 15 px. They end about 65 px above the bottom of the page; the gauges move up 6 px to make room.
+- The status line under the controls and the status beside MHD MAP are gone. Status now appears as a popup in the top left: it slides in when the status changes (sending, DME accepted with the map's power and burbles, not confirmed, errors), goes away after 10 seconds, and has a close button to dismiss it at once. In the software fallback it has no close button and just times out.

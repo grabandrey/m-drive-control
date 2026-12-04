@@ -7,7 +7,7 @@ const C={bg:'#050609',surface:'#131519',edge:'#34383f',text:'#f4f5f7',dim:'#9da5
 function text(cv,s,x,y,size,color,align,font){cv.text(String(s),x,y,size,color||C.text,{font:font||'label',align:align||'left',literal:true});}
 // Controls are segmented groups: a dark pill-shaped track, and a red pill behind the selected option that
 // slides to the new option (a spring, about a third of a second) and fades in or out when the state is known or not.
-const TILE_H=50,PAD=4,R=TILE_H/2;
+const TILE_H=64,PAD=5,R=TILE_H/2;
 const lastPill={};
 function segment(cv,G,key,x,y,w,n,sel,pending){
  const ow=(w-PAD*2)/n,at=i=>x+PAD+i*ow;
@@ -29,7 +29,7 @@ function segment(cv,G,key,x,y,w,n,sel,pending){
 }
 function option(cv,seg,i,y,label,run,key,disabled){
  const x=seg.at(i);
- text(cv,label,x+seg.ow/2,y+33,22,disabled?C.dim:C.text,'center','bold');
+ text(cv,label,x+seg.ow/2,y+42,27,disabled?C.dim:C.text,'center','bold');
  if(cv.own&&!disabled)cv.target(x,y,seg.ow,TILE_H,run,key,R);
 }
 // A map option: slot number, power, and burble level (red for max, blue for low, grey for OEM; white on the pill).
@@ -38,14 +38,14 @@ function mapOption(cv,seg,i,y,m,run,disabled){
  const x=seg.at(i),w=seg.ow,onPill=seg.on(i);
  const tw=(str,size,font)=>cv.textWidth?cv.textWidth(String(str),size,{font,literal:true}):String(str).length*size*0.55;
  const mid=x+w/2,label=MAPS.BURBLES[m.burbles].toUpperCase();
- text(cv,m.slot,x+16,y+21,14,onPill?C.text:C.dim,'left','bold');
- const hpW=tw(m.hp,25,'num')+5+tw('HP',15,'bold'),hx=mid-hpW/2;
- text(cv,m.hp,hx,y+24,25,disabled?C.dim:C.text,'left','num');
- text(cv,'HP',hx+hpW,y+24,15,onPill?C.text:C.dim,'right','bold');
+ text(cv,m.slot,x+20,y+26,16,onPill?C.text:C.dim,'left','bold');
+ const hpW=tw(m.hp,32,'num')+6+tw('HP',18,'bold'),hx=mid-hpW/2;
+ text(cv,m.hp,hx,y+31,32,disabled?C.dim:C.text,'left','num');
+ text(cv,'HP',hx+hpW,y+31,18,onPill?C.text:C.dim,'right','bold');
  const lit=m.burbles==='max'?3:m.burbles==='low'?1:0,color=onPill?C.text:BURBLE_COLOR[m.burbles];
- const bw=tw(label,13,'bold'),bx=mid-(bw+22)/2;
- for(let k=0;k<3;k++){const hgt=4+k*2;cv.fillRect(bx+k*6,y+41-hgt,4,hgt,k<lit?color:onPill?'#ffffff55':'#373c43');}
- text(cv,label,bx+22,y+41,13,disabled?C.dim:color,'left','bold');
+ const bw=tw(label,15,'bold'),bx=mid-(bw+26)/2;
+ for(let k=0;k<3;k++){const hgt=5+k*3;cv.fillRect(bx+k*7,y+52-hgt,5,hgt,k<lit?color:onPill?'#ffffff55':'#373c43');}
+ text(cv,label,bx+26,y+52,15,disabled?C.dim:color,'left','bold');
  if(cv.own&&!disabled)cv.target(x,y,w,TILE_H,run,'map'+m.slot,R);
 }
 const TEMP_SPECS=[
@@ -98,6 +98,39 @@ function tachometer(cv,G,v){
  text(cv,'RPM',819,80,18,C.dim);
  text(cv,'× 1000',x+w,98,14,C.dim,'right');
 }
+// Status popup, top left: shown when the status changes, gone after 10 s or when its close button is pressed.
+const ACK={sending:'Sending to DME...',accepted:'DME accepted',unconfirmed:'Not confirmed',demo:'Demo - not sent',disabled:'Enable MHD+ in Settings first',unavailable:'DME unavailable'};
+const TOAST_MS=10000;
+const toast={msg:null,color:C.dim,at:0,closed:true,lastNote:undefined,lastAck:undefined};
+function status(v,now){
+ const ackKey=v.mapAck?v.mapAck.slot+':'+v.mapAck.status:null,note=v.note||null;
+ let msg=null,color=C.dim;
+ if(ackKey!==toast.lastAck&&v.mapAck){
+  const a=v.mapAck.status;msg='Map '+v.mapAck.slot+' · '+MAPS.describe(v.mapAck.slot)+' — '+ACK[a];
+  color=a==='accepted'||a==='sending'?C.blue:a==='unconfirmed'||a==='unavailable'||a==='disabled'?C.red:C.dim;
+ }else if(note!==toast.lastNote&&note){msg=note;color=/^Not confirmed|unavailable|needs|Enable/.test(note)?C.red:/Sending|Accepted|Simulating/.test(note)?C.blue:C.dim;}
+ toast.lastAck=ackKey;toast.lastNote=note;
+ if(msg){toast.msg=msg;toast.color=color;toast.at=now;toast.closed=false;}
+}
+function drawToast(cv,G){
+ const now=Date.now(),open=!toast.closed&&toast.msg&&now-toast.at<TOAST_MS;
+ const tw=cv.textWidth?cv.textWidth(toast.msg||'',19,{font:'bold',literal:true}):(toast.msg||'').length*10;
+ const w=Math.min(1100,Math.round(tw)+(cv.own?110:60)),h=56,y=44;
+ // Slides in from the left edge and back out.
+ const x=G.smooth('toast-x',open?24:-w-40,16);
+ if(x<=-w-30)return;
+ cv.roundRect(x-2,y-2,w+4,h+4,14,'#000000aa');
+ cv.roundRect(x,y,w,h,12,'#1b1e24');
+ cv.strokeRoundRect(x,y,w,h,12,1,'#3a3f47');
+ cv.roundRect(x+12,y+14,5,h-28,2.5,toast.color);
+ text(cv,toast.msg,x+30,y+35,19,C.text,'left','bold');
+ if(cv.own){
+  const cx=x+w-30,cy=y+h/2;
+  cv.circle(cx,cy,18,'#2b2f36');
+  cv.line(cx-6,cy-6,cx+6,cy+6,2.5,C.text);cv.line(cx-6,cy+6,cx+6,cy-6,2.5,C.text);
+  if(open)cv.target(cx-26,y,52,h,()=>{toast.closed=true;},'toastClose',26);
+ }
+}
 function draw(cv,G,t,v,act){
  cv.clear(C.bg);G.frame(cv,t,['M Drive'],0,[]);
  [C.blue,C.navy,C.red].forEach((c,i)=>cv.quad([[32+i*12,56],[40+i*12,56],[32+i*12,80],[24+i*12,80]],c));
@@ -106,28 +139,28 @@ function draw(cv,G,t,v,act){
  tachometer(cv,G,v);
  // Any room below the 520 px page is shared out: a little above the gauges, more above the controls.
  const extra=Math.max(0,cv.extra||0),down=Math.min(24,extra/3);
- TEMP_SPECS.forEach((s,i)=>tempGauge(cv,G,s,v.data[s.key],[180,490,800,1110,1420][i],252+down,v.units));
+ TEMP_SPECS.forEach((s,i)=>tempGauge(cv,G,s,v.data[s.key],[180,490,800,1110,1420][i],246+down,v.units));
  const controlsDown=down+Math.min(36,Math.max(0,extra-down)/2);
- // Section headings at 380, tiles 390-440: about 70 px clear of the page's bottom.
- const y=390+controlsDown;
- text(cv,'MHD MAP',30,380+controlsDown,18,C.dim,'left','bold');
- const ack=v.mapAck,ackLabels={sending:'Sending to DME...',accepted:'DME accepted',unconfirmed:'Not confirmed',demo:'Demo - not sent',disabled:'Enable MHD+',unavailable:'DME unavailable'};
- const mapLabel=ack?'Map '+ack.slot+' · '+ackLabels[ack.status]:v.mapStatus.label;
- const mapColor=ack?(ack.status==='accepted'||ack.status==='sending'?C.blue:ack.status==='unconfirmed'||ack.status==='unavailable'?C.red:C.dim):C.dim;
- text(cv,mapLabel,742,380+controlsDown,16,mapColor,'right');
+ // Section headings at 372, 64 px tiles at 382-446: about 65 px clear of the page's bottom.
+ const y=382+controlsDown,hy=372+controlsDown;
+ text(cv,'MHD MAP',30,hy,18,C.dim,'left','bold');
+ // The map pill follows a verified live read-back when there is one, else the map the DME accepted.
  const slots=MAPS.MAPS.map(m=>m.slot),idx=n=>{const i=slots.indexOf(n);return i<0?null:i;};
- const maps=segment(cv,G,'map',30,y,716,4,idx(v.mapStatus.active),idx(v.mapStatus.requested));
+ const mapSel=Number.isInteger(v.mapStatus.active)?v.mapStatus.active:v.state.map;
+ const mapPending=v.mapAck&&v.mapAck.status==='sending'?v.mapAck.slot:null;
+ const maps=segment(cv,G,'map',30,y,716,4,idx(mapSel),idx(mapPending));
  MAPS.MAPS.forEach((m,i)=>mapOption(cv,maps,i,y,m,()=>act('map',m.slot),v.busy));
- text(cv,'EXHAUST FLAPS',790,380+controlsDown,18,C.dim,'left','bold');
+ text(cv,'EXHAUST FLAPS',790,hy,18,C.dim,'left','bold');
  const FLAPS=['OEM','OPEN','CLOSED'],fi=FLAPS.indexOf(v.state.flap);
  const flaps=segment(cv,G,'flap',790,y,364,3,fi<0?null:fi);
  FLAPS.forEach((m,i)=>option(cv,flaps,i,y,m==='OPEN'?'Open':m==='CLOSED'?'Closed':'OEM',()=>act('flap',m),'flap'+m,v.busy));
- text(cv,'MAX COOLING',1180,380+controlsDown,18,C.dim,'left','bold');
+ text(cv,'MAX COOLING',1180,hy,18,C.dim,'left','bold');
  const cool=segment(cv,G,'cool',1180,y,390,2,v.state.cooling===true?0:v.state.cooling===false?1:null);
  option(cv,cool,0,y,'On',()=>act('cooling',true),'coolOn',v.busy);
  option(cv,cool,1,y,'Off',()=>act('cooling',false),'coolOff',v.busy);
- const note=cv.own?v.note:['Maps','Exhaust flaps','Max cooling'][v.page]+' - use the bottom buttons';
- text(cv,note,30,y+TILE_H+30,16,v.busy?C.blue:C.dim);
+ // Status: a popup over the top left instead of a line under the controls.
+ status(Object.assign({},v,{note:cv.own?v.note:['Maps','Exhaust flaps','Max cooling'][v.page]+' - use the bottom buttons'}),Date.now());
+ drawToast(cv,G);
  return cv;
 }
-module.exports={draw,W,H,TEMP_SPECS};
+module.exports={draw,W,H,TEMP_SPECS,toast};

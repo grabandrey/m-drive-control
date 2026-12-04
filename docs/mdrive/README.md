@@ -22,7 +22,7 @@ The source format follows the [MGU Store publishing guide](https://github.com/ro
 
 Live data is the installed default. To enable commands, select **Settings → Vehicle controls → MHD+ DME**. An MHD+ equipped DME with compatible live features is required. Map buttons select existing map slots; they do not flash a tune.
 
-The status beside **MHD MAP** shows sending, **DME accepted** after a matching positive acknowledgement, or **Not confirmed**. Acceptance is not active-map readback; no verified active-map feedback profile is bundled. Demo mode says **Demo – not sent** and sends no vehicle commands.
+A status popup in the top left (gone after 10 seconds, or at once with its close button) shows sending, **DME accepted** after a matching positive acknowledgement, or **Not confirmed**. Acceptance is not active-map readback; no verified active-map feedback profile is bundled. Demo mode says **Demo – not sent** and sends no vehicle commands.
 
 No commands run when the app opens. Unsupported or stale telemetry shows `--`. Turbo pressure uses the sport-display signal and the vehicle's pressure units, converted to bar. Water temperature is engine coolant temperature.
 
