@@ -3,6 +3,7 @@
 // Original vector drawing; no OEM bitmap assets or fonts bundled.
 const W=1600,H=520;
 const MAPS=require('./maps');
+const ICONS=require('./icons');
 const C={bg:'#050609',surface:'#131519',edge:'#34383f',text:'#f4f5f7',dim:'#9da5b0',blue:'#81c4ff',navy:'#16588e',red:'#ed172d'};
 function text(cv,s,x,y,size,color,align,font){cv.text(String(s),x,y,size,color||C.text,{font:font||'label',align:align||'left',literal:true});}
 // Controls are segmented groups: a dark pill-shaped track, and a red pill behind the selected option that
@@ -36,18 +37,25 @@ function option(cv,seg,i,y,label,run,key,disabled,size){
 // then the burble level as three rising bars and its name in the level's colour (red max, orange medium, blue low,
 // grey OEM). A map still being sent shows dimmed until the DME accepts it; no map known shows dashes.
 const BURBLE_COLOR={max:C.red,medium:'#ff8f1f',low:C.blue,oem:C.dim};
-function mapPanel(cv,slot,x,top,pending){
+function mapPanel(cv,G,slot,x,top,pending){
  const m=MAPS.map(slot);
  const tw=(str,size,font)=>cv.textWidth?cv.textWidth(String(str),size,{font,literal:true}):String(str).length*size*0.55;
  [C.blue,C.navy,C.red].forEach((c,i)=>cv.quad([[x+8+i*9,top+20],[x+14+i*9,top+20],[x+8+i*9,top+36],[x+2+i*9,top+36]],c));
  text(cv,m?'MHD MAP '+m.slot:'MHD MAP',x+40,top+35,17,C.dim,'left','bold');
  if(pending)text(cv,'SENDING',x+40+tw(m?'MHD MAP '+m.slot:'MHD MAP',17,'bold')+12,top+35,14,C.blue,'left','bold');
- if(!m){text(cv,'--',x,top+100,60,C.dim,'left','num');text(cv,'Select a map below',x,top+134,18,C.dim,'left','bold');return;}
+ // the ECU next to the power, the exhaust tip (flames for the burble level) next to the burbles
+ const tx=x+ICONS.ECU_W+12;
+ ICONS.ecu(cv,G,x,top+50);
+ ICONS.tip(cv,G,x-2,top+108,m?m.burbles:'oem');
+ if(!m){text(cv,'--',tx,top+100,60,C.dim,'left','num');text(cv,'Select a map below',tx,top+138,17,C.dim,'left','bold');return;}
  const color=pending?C.dim:BURBLE_COLOR[m.burbles],lit=MAPS.LEVEL[m.burbles];
- text(cv,m.hp,x-2,top+100,64,pending?C.dim:C.text,'left','num');
- text(cv,'HP',x+tw(m.hp,64,'num')+8,top+100,22,C.dim,'left','bold');
- for(let k=0;k<3;k++){const hgt=7+k*5;cv.roundRect(x+k*8,top+134-hgt,5,hgt,2,k<lit?color:'#373c43');}
- text(cv,MAPS.BURBLES[m.burbles].toUpperCase(),x+34,top+134,18,color,'left','bold');
+ text(cv,m.hp,tx-2,top+100,60,pending?C.dim:C.text,'left','num');
+ text(cv,'HP',tx+tw(m.hp,60,'num')+8,top+100,22,C.dim,'left','bold');
+ const label=MAPS.BURBLES[m.burbles].replace(/ burbles$/i,'').toUpperCase();
+ text(cv,label,tx,top+136,20,color,'left','bold');
+ const bx=tx+tw(label,20,'bold')+12;
+ for(let k=0;k<3;k++){const hgt=7+k*5;cv.roundRect(bx+k*8,top+136-hgt,5,hgt,2,k<lit?color:'#373c43');}
+ text(cv,'BURBLES',bx+34,top+136,15,C.dim,'left','bold');
 }
 const TEMP_SPECS=[
  {key:'oil',label:'ENGINE OIL',min:40,max:160,color:C.red},
@@ -194,9 +202,9 @@ function draw(cv,G,t,v,act){
  // The map pill follows a verified live read-back when there is one, else the map the DME accepted.
  const mapSel=Number.isInteger(v.mapStatus.active)?v.mapStatus.active:v.state.map;
  const mapPending=v.mapAck&&v.mapAck.status==='sending'?v.mapAck.slot:null;
- const WT=46,WB=194,PADX=4,split=L+Math.max(300,Math.round(TW*0.18));
+ const WT=46,WB=194,PADX=4,split=L+Math.max(340,Math.round(TW*0.2));
  cv.fillRect(split,WT+22,1,WB-WT-44,'#2f343b');
- mapPanel(cv,Number.isInteger(mapPending)?mapPending:mapSel,L+PADX,WT,Number.isInteger(mapPending));
+ mapPanel(cv,G,Number.isInteger(mapPending)?mapPending:mapSel,L+PADX,WT,Number.isInteger(mapPending));
  // only when something is off: demo, or no vehicle link (the red line label sits under it)
  if(v.demo||!v.connected)text(cv,v.demo?'DEMO - VEHICLE COMMANDS OFF':'VEHICLE LINK UNAVAILABLE',R-PADX,WT+32,14,v.demo?C.blue:'#ff8f1f','right','bold');
  tachometer(cv,G,v,split+40,R-PADX);

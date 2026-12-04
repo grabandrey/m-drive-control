@@ -78,6 +78,11 @@ async function main(){
   const vw=rb.view();assert.match(vw.lines[0],/64FD  ASG_EL_AGK .*00 64/);assert.match(vw.lines[1],/no: request out of range/);
   const busy=new Readback(()=>({available:true,readDid:async()=>{throw Error('sent');}}),null,()=>true);await busy.poll();
  }
- console.log('PASS: MHD state kept over restarts, read-back probe, rev limits (S58 standard, DME profile, staleness, demo, finder), confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
+ // The widget's icons draw on both surfaces, one layer per burble level, inside their layers.
+ {const I=require('../../apps/andrei_mdrive/icons');const record=require('../runtime/record');const {Canvas}=require('../runtime/canvas');
+  for(const lv of ['max','medium','low','oem']){const r=new record.Recorder(I.TIP_W,I.TIP_H);I.drawTip(r,lv);assert.ok(r.n>0);const c=new Canvas(I.TIP_W,I.TIP_H);I.drawTip(c,lv);
+   assert.equal(c.d[(20*I.TIP_W+I.TIP_W-2)*4+3],0);}
+  const c=new Canvas(I.ECU_W,I.ECU_H);I.drawEcu(c);assert.ok(c.d[(25*I.ECU_W+29)*4+3]>0);}
+ console.log('PASS: widget icons, MHD state kept over restarts, read-back probe, rev limits (S58 standard, DME profile, staleness, demo, finder), confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
