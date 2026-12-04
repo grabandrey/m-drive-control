@@ -1,4 +1,4 @@
-# M Drive 0.5.0
+# M Drive 0.5.1
 
 Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, max burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.5.0-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.5.1-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -66,3 +66,7 @@ Additional test: `node kit/tools/test_mdrive_telemetry.js` covers stale/invalid 
 ## 0.5.0 map tiles
 
 The four map buttons are now tiles that say what each slot holds: **1** 650 HP, max burbles · **2** 650 HP, low burbles · **3** 550 HP, OEM burbles · **4** 460 HP, OEM burbles. The burble level is shown as three bars and a coloured label (red max, blue low, grey OEM). The map group takes the left half of the control row; exhaust flaps and max cooling sit to its right. The native bottom buttons in the software fallback read `650 HP Max`, `650 HP Low`, `550 HP OEM`, `460 HP OEM`. The slots and the commands sent are unchanged; the table lives in `apps/andrei_mdrive/maps.js`.
+
+## 0.5.1 layout
+
+The control row moves up: section headings at 380 and 50 px tiles at 390-440, so the buttons end about 70 px above the bottom of the page instead of touching it. Every control is now a tile with a faint face, a lower rail and the red underglow when selected; flap and cooling labels are 22 px. The temperature gauges are smaller (ring radius 62 instead of 78) and sit a little higher, with the value at 40 px and the gauge names at 18 px, which leaves clear space between the gauges, the RPM scale and the controls. The status line under the controls sits clear of the tiles.
