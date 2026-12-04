@@ -73,99 +73,79 @@ function tempGauge(cv,G,s,value,cx,cy,units){
  text(cv,Math.round(convert(s.max)),cx+40,cy+76,15,C.dim,'center');
  text(cv,s.label,cx+0,cy+98,18,C.text,'center','bold');
 }
-// The RPM bar as a solid glass block in oblique 3D: a front face shaded like a rounded surface, a top face
-// receding up and to the right, a lit end cap where the fill stops, a glass gloss, and a shadow on the floor.
+// The RPM bar as a rounded glass tube: a capsule with round ends, shaded like a cylinder (light on top, deep
+// underneath, a thin rim of reflected light along the bottom), a round-ended fill inside it, a glass gloss with a
+// specular streak, light spilling ahead of the fill, and a soft shadow and coloured reflection on the floor below.
 const hex2=(c)=>{c=c.replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16));};
 const mixc=(a,b,t,alpha)=>{const A=hex2(a),B=hex2(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')+(alpha==null?'':Math.round(alpha*255).toString(16).padStart(2,'0'));};
-const TACH={x:30,y:112,h:36,skew:14,dx:30,dy:15};
 const ramp=(stops,t)=>{let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;
  const A=stops[k],B=stops[k+1],u=Math.max(0,Math.min(1,(t-A[0])/((B[0]-A[0])||1)));
  const al=A[2]==null&&B[2]==null?null:(A[2]==null?1:A[2])+((B[2]==null?1:B[2])-(A[2]==null?1:A[2]))*u;
  return mixc(A[1],B[1],u,al);};
-// Translucent shading (glass) must not overlap rows: overlaps would add up into stripes.
 const solid=stops=>stops.every(s=>s[2]==null);
-// Front face: a horizontal slice between x a..b (at the bottom edge), rows y0..y1.
-function slice(c,a,b,y0,y1,color){
- const {y,h,skew}=TACH,off=yy=>skew*(1-(yy-y)/h);
- if(b<=a)return;
- c.quad([[a+off(y0),y0],[b+off(y0),y0],[b+off(y1),y1],[a+off(y1),y1]],color);
-}
-function shade(c,a,b,stops,from,to){
- const {y,h}=TACH;from=from||0;to=to==null?1:to;
- // Each 2 px row overlaps the next by 1 px so no seam shows between rows.
- for(let r=Math.round(y+h*from),e=Math.round(y+h*to);r<e;r+=2)slice(c,a,b,r,Math.min(r+(solid(stops)?3:2),e),ramp(stops,(r+1-y)/h));
-}
-// Top face: from the front's top edge (depth 0) back to depth 1, up and to the right.
-function topFace(c,a,b,stops){
- const {y,skew,dx,dy}=TACH;if(b<=a)return;
- // Whole-pixel rows (one per pixel of height), each overlapping the next, so no seams.
- const n=dy;for(let i=0;i<n;i++){const t0=i/n,t1=Math.min(1,(i+(solid(stops)?1.6:1))/n);
-  c.quad([[a+skew+dx*t1,y-dy*t1],[b+skew+dx*t1,y-dy*t1],[b+skew+dx*t0,y-dy*t0],[a+skew+dx*t0,y-dy*t0]],ramp(stops,(i+0.5)/n));}
-}
-// Right side face at x e (bottom edge), shaded top to bottom.
-function sideFace(c,e,stops){
- const {y,h,skew,dx,dy}=TACH,n=12;
- for(let i=0;i<n;i++){const t0=i/n,t1=Math.min(1,(i+1.5)/n),fx=t=>e+skew*(1-t);
-  c.quad([[fx(t0),y+h*t0],[fx(t0)+dx,y+h*t0-dy],[fx(t1)+dx,y+h*t1-dy],[fx(t1),y+h*t1]],ramp(stops,(t0+t1)/2));}
+const TACH={x:30,y:108,h:40};
+// A capsule a..b, rows top..top+hh, shaded top to bottom with stops, in 2 px rows (solid rows overlap 1 px so no
+// seams show; translucent rows do not, or they would add up into stripes). split: [x, stops] shades the part right of x
+// with other stops (the redline zone).
+function capsule(c,a,b,top,hh,stops,split){
+ if(b-a<1)return;
+ const r=Math.min(hh/2,(b-a)/2),ry=hh/2,cy=top+ry,ov=solid(stops)?1:0;
+ const ext=yy=>{const d=Math.max(-1,Math.min(1,(yy-cy)/ry)),k=Math.sqrt(1-d*d)*r;return [a+r-k,b-r+k];};
+ for(let r0=Math.round(top);r0<Math.round(top+hh);r0+=2){
+  const r1=Math.min(r0+2+ov,top+hh),e0=ext(r0),e1=ext(r1),t=(r0+1-top)/hh;
+  const seg=(l0,l1,q0,q1,col)=>{if(q0-l0>0.2||q1-l1>0.2)c.quad([[l0,r0],[q0,r0],[q1,r1],[l1,r1]],col);};
+  if(split&&split[0]<b){const sx=split[0];
+   seg(e0[0],e1[0],Math.min(e0[1],sx),Math.min(e1[1],sx),ramp(stops,t));
+   seg(Math.max(e0[0],sx),Math.max(e1[0],sx),e0[1],e1[1],ramp(split[1],t));
+  }else seg(e0[0],e1[0],e0[1],e1[1],ramp(stops,t));
+ }
 }
 const FILL={
- blue:{front:[[0,'#e8f4ff'],[0.15,'#a9d6ff'],[0.5,'#64aef0'],[0.85,'#2668ab'],[1,'#163f6b']],top:[[0,'#cfe8ff'],[0.5,'#9ccfff'],[1,'#5ea6ea']],side:[[0,'#2f6fae'],[1,'#0d2744']]},
- white:{front:[[0,'#ffffff'],[0.15,'#f1f3f6'],[0.55,'#c9ced6'],[0.85,'#868d97'],[1,'#575d66']],top:[[0,'#f6f7f9'],[0.5,'#dfe2e7'],[1,'#b5bac2']],side:[[0,'#7d838c'],[1,'#2e3238']]},
- red:{front:[[0,'#ffc2c7'],[0.15,'#ff5a68'],[0.5,'#e5152b'],[0.85,'#9b0d1d'],[1,'#5a0710']],top:[[0,'#ffb3ba'],[0.5,'#ff7380'],[1,'#e0283c']],side:[[0,'#8f0a19'],[1,'#3a0309']]}
+ blue:[[0,'#5f9fd8'],[0.1,'#dff0ff'],[0.28,'#b3dbff'],[0.6,'#5ba5ea'],[0.86,'#1d5591'],[1,'#3e7fbd']],
+ white:[[0,'#a3a9b2'],[0.1,'#ffffff'],[0.3,'#eef0f3'],[0.62,'#c3c8cf'],[0.86,'#6c727b'],[1,'#9aa0a8']],
+ red:[[0,'#b0101f'],[0.1,'#ffc6cb'],[0.28,'#ff6b78'],[0.6,'#e2152a'],[0.86,'#7d0915'],[1,'#b3283a']]
 };
 function tachometer(cv,G,v){
- const {x,y,h,skew,dx,dy}=TACH,w=W-60,max=v.redline,valid=Number.isFinite(v.data.rpm);
- const fraction=n=>Math.max(0,Math.min(1,n/max)),X=n=>x+(w-skew-dx)*fraction(n);
- cv.blit(G.layer('motorsport-rpm-block-'+max,W,192,c=>{
-  const end=X(max),warn=X(max-1000);
-  // Shadow cast on the floor below the block, fading downwards.
-  for(let i=0;i<7;i++)c.quad([[x+6+i,y+h+i],[end+dx+2-i,y+h+i],[end+dx+2-i,y+h+i+1],[x+6+i,y+h+i+1]],'#000000'+Math.round(150*(1-i/7)).toString(16).padStart(2,'0'));
-  // The empty glass block: smoky top face, recessed front (darkest under the top edge), dark end cap.
-  topFace(c,x,warn,[[0,'#353b45'],[1,'#1b1e24']]);
-  topFace(c,warn,end,[[0,'#4a1520'],[1,'#240a10']]);
-  shade(c,x,warn,[[0,'#06070a'],[0.3,'#14171c'],[1,'#262b33']]);
-  shade(c,warn,end,[[0,'#130407'],[0.3,'#330b13'],[1,'#52141f']]);
-  sideFace(c,end,[[0,'#1d2026'],[1,'#08090b']]);
-  // Edges catching light: the front's top edge, the top face's back edge, the bottom edge.
-  c.line(x+skew,y,end+skew,y,1.5,'#7d8592');
-  c.line(x+skew+dx,y-dy,end+skew+dx,y-dy,1,'#3d434d');
-  c.line(x,y+h,end,y+h,1,'#4a505a');
+ const {x,y,h}=TACH,w=W-60,max=v.redline,valid=Number.isFinite(v.data.rpm);
+ const fraction=n=>Math.max(0,Math.min(1,n/max)),X=n=>x+w*fraction(n);
+ const end=X(max),warn=X(max-1000);
+ cv.blit(G.layer('motorsport-rpm-tube-'+max,W,192,c=>{
+  // Soft shadow on the floor below the tube.
+  for(let i=0;i<6;i++)capsule(c,x+10+i*2,end-10-i*2,y+h+1+i,2,[[0,'#000000',0.5*(1-i/6)],[1,'#000000',0.5*(1-i/6)]]);
+  // The tube's rim: a bevelled outer ring lit on top, a dark inner lip.
+  capsule(c,x-5,end+5,y-5,h+10,[[0,'#4b525d'],[0.25,'#23272e'],[0.75,'#121418'],[1,'#30353d']]);
+  capsule(c,x-2,end+2,y-2,h+4,[[0,'#020203'],[1,'#0b0c0e']]);
+  // The empty inside: darkest under the top (the rim's shadow), lifting towards the bottom; the redline zone tinted.
+  capsule(c,x,end,y,h,[[0,'#040506'],[0.35,'#121519'],[0.85,'#23272e'],[1,'#2c3139']],[warn,[[0,'#100306'],[0.35,'#2e0a11'],[0.85,'#4c121d'],[1,'#5a1824']]]);
   // Scale.
-  c.line(x,y+h+9,X(max),y+h+9,1,C.edge);
+  c.line(x,y+h+10,end,y+h+10,1,C.edge);
   for(let n=0;n<=max;n+=250){const major=n%1000===0,xx=X(n);
-   c.line(xx,y+h+9,xx,y+h+(major?18:13),major?2:1,n>=max-1000?C.red:C.dim);
-   if(major)text(c,n/1000,xx,186,20,n>=max-1000?C.red:C.text,n===0?'left':n===max?'right':'center','bold');
+   c.line(xx,y+h+10,xx,y+h+(major?19:14),major?2:1,n>=max-1000?C.red:C.dim);
+   if(major)text(c,n/1000,xx,188,20,n>=max-1000?C.red:C.text,n===0?'left':n===max?'right':'center','bold');
   }
  }),0,0);
  const rpm=G.smooth('race-rpm-strip',valid?v.data.rpm:null,22);
  if(valid&&Number.isFinite(rpm)&&rpm>0){
-  const end=X(rpm),warn=X(max-1000),lit=v.skin==='id7'?FILL.white:FILL.blue,glow=v.skin==='id7'?'#ffffff':C.blue;
-  const a=Math.min(end,warn),red=end>warn;
-  // Light the fill throws on the floor in front of it.
-  for(let i=0;i<5;i++)cv.fillRect(x+4,y+h+2+i,Math.max(0,end-x-4),1,(red?C.red:glow)+Math.round(55*(1-i/5)).toString(16).padStart(2,'0'));
-  topFace(cv,x,a,lit.top);shade(cv,x,a,lit.front);
-  if(red){topFace(cv,warn,end,FILL.red.top);shade(cv,warn,end,FILL.red.front);}
-  const f=red?FILL.red:lit,edge=red?C.red:glow;
-  // Light spilling into the empty glass ahead of the fill.
-  for(let i=0;i<6;i++)slice(cv,end+i*3,end+i*3+3,y+1,y+h,edge+Math.round(60*Math.pow(1-i/6,2)).toString(16).padStart(2,'0'));
-  // The fill's end cap, then its edges: hot white on the front, softer where it meets the top.
-  sideFace(cv,end,f.side);
-  cv.line(end+skew,y,end,y+h,2.5,'#ffffff');
-  cv.line(end+skew,y,end+skew+dx,y-dy,1.5,'#ffffffcc');
-  cv.line(x+skew,y,end+skew,y,2,'#ffffffd0');
+  const e=X(rpm),lit=v.skin==='id7'?FILL.white:FILL.blue,glow=v.skin==='id7'?'#ffffff':C.blue,red=e>warn,edge=red?C.red:glow;
+  // Coloured light the fill throws on the floor.
+  for(let i=0;i<4;i++){const al=Math.round(50*(1-i/4)).toString(16).padStart(2,'0'),stop=Math.max(x+14,e-14);
+   cv.fillRect(x+14,y+h+5+i,Math.max(0,Math.min(stop,warn)-x-14),1,glow+al);
+   if(stop>warn)cv.fillRect(warn,y+h+5+i,stop-warn,1,C.red+al);}
+  // Light spilling into the empty glass just ahead of the fill.
+  for(let i=0;i<5;i++)capsule(cv,e-h/2+i*4,e+6+i*4,y+3,h-6,[[0,edge,0.16*(1-i/5)],[1,edge,0.16*(1-i/5)]]);
+  // The fill: inset 3 px inside the tube, round at both ends, red past the redline minus 1,000 rpm.
+  capsule(cv,x+3,Math.max(x+3+8,e-3),y+3,h-6,lit,red?[warn,FILL.red]:null);
  }
- // Glass over the front: a broad gloss on the upper half, a sharp specular streak, a faint low reflection.
- cv.blit(G.layer('motorsport-rpm-gloss3d-'+max,W,192,c=>{
-  const end=X(max);
-  shade(c,x,end,[[0,'#ffffff',0.34],[0.1,'#ffffff',0.18],[0.45,'#ffffff',0.04],[0.5,'#ffffff',0]],0,0.5);
-  slice(c,x+30,end-40,y+4,y+6,'#ffffff5e');
-  slice(c,x+60,end-120,y+h-7,y+h-6,'#ffffff1c');
-  topFace(c,x,end,[[0,'#ffffff',0.10],[1,'#ffffff',0.02]]);
+ // Glass over the tube: a broad gloss over the upper half, a sharp specular streak, a faint rim of light underneath.
+ cv.blit(G.layer('motorsport-rpm-tube-gloss-'+max,W,192,c=>{
+  capsule(c,x+4,end-4,y+2,h*0.5,[[0,'#ffffff',0.32],[0.35,'#ffffff',0.14],[1,'#ffffff',0]]);
+  capsule(c,x+22,end-22,y+5,4,[[0,'#ffffff',0.55],[1,'#ffffff',0.25]]);
+  capsule(c,x+40,end-40,y+h-6,2,[[0,'#ffffff',0.12],[1,'#ffffff',0.12]]);
  }),0,0);
  const value=valid?Math.round(G.hold('rpm',v.data.rpm,100)/10)*10:'--';
  text(cv,value,805,81,46,C.text,'right','num');
  text(cv,'RPM',819,80,18,C.dim);
- text(cv,'× 1000',x+w,92,14,C.dim,'right');
+ text(cv,'× 1000',x+w,94,14,C.dim,'right');
 }
 // Status popup, top left: shown when the status changes, gone after 10 s or when its close button is pressed.
 const ACK={sending:'Sending to DME...',accepted:'DME accepted',unconfirmed:'Not confirmed',demo:'Demo - not sent',disabled:'Enable MHD+ in Settings first',unavailable:'DME unavailable'};

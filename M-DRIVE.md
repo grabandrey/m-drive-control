@@ -1,4 +1,4 @@
-# M Drive 0.6.3
+# M Drive 0.6.4
 
 Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, max burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.6.3-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.6.4-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -92,3 +92,7 @@ The RPM bar is now a solid block drawn in oblique 3D: a front face shaded like a
 ## 0.6.3 map numbers in the pills, details above
 
 The map pills now say only the slot number (1-4, 32 px). What the selected map holds is shown on the MHD MAP heading line, right-aligned over the map group: power (`650 HP`), the burble level as three bars, and its name (`MAX BURBLES` red, `LOW BURBLES` blue, `OEM BURBLES` grey). While a map is being sent its details show dimmed; once the DME accepts it they light up. With no map known the line is empty. The fallback's native buttons keep the longer labels (`650 HP Max` ...).
+
+## 0.6.4 a rounded glass tube
+
+The RPM bar is now a rounded glass tube instead of a slanted block: a capsule with round ends inside a bevelled rim (lit on top), its inside darkest under the rim and lifting towards the bottom, the redline zone tinted red. The fill is a round-ended capsule inset 3 px, shaded like a cylinder: a bright highlight near the top, the colour through the middle, deep underneath and a thin rim of reflected light along the bottom edge; past the redline minus 1,000 rpm it turns red. Light spills softly into the glass ahead of the fill and onto the floor below it (blue or white, red under the redline zone). A gloss over the upper half, a specular streak near the top and a faint reflection low down sit over everything; the tube casts a soft shadow. Rim, inside, scale and gloss are cached layers.
