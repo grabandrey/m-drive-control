@@ -31,6 +31,11 @@ async function main(){
  assert.deepEqual(MAPS.MAPS.map(m=>[m.slot,m.hp,m.burbles]),[[1,650,'max'],[2,650,'low'],[3,550,'oem'],[4,460,'oem']]);
  assert.deepEqual([1,2,3,4].map(MAPS.button),['650 HP Max','650 HP Low','550 HP OEM','460 HP OEM']);
  assert.equal(MAPS.describe(3),'550 HP · OEM burbles');
- console.log('PASS: map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
+ // The confirmed state stays while a command is in flight, and moves only on the DME's answer.
+ {let fin;const c2=new Control({enabled:()=>true,demo:()=>false,rpm:()=>1000});c2.link={available:true,sendToDme:()=>new Promise(r=>{fin=r;})};
+  let p=c2.send('map',2);fin({ok:true,sid:0x6f,data:[1,1]});await p;assert.equal(c2.state.map,2);
+  p=c2.send('map',4);assert.equal(c2.state.map,2);fin({ok:true,sid:0x6f,data:[1,3]});await p;assert.equal(c2.state.map,4);
+  p=c2.send('map',1);assert.equal(c2.state.map,4);fin({ok:false,reason:'x'});await p;assert.equal(c2.state.map,null);}
+ console.log('PASS: confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

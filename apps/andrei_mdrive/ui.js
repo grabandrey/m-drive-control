@@ -137,21 +137,24 @@ function status(v,now){
 }
 function drawToast(cv,G,L){
  const now=Date.now(),open=!toast.closed&&toast.msg&&now-toast.at<TOAST_MS;
- const tw=cv.textWidth?cv.textWidth(toast.msg||'',19,{font:'bold',literal:true}):(toast.msg||'').length*10;
- const w=Math.min(1100,Math.round(tw)+(cv.own?110:60)),h=56,y=44;
- // Slides in from the left edge and back out.
- const x=G.smooth('toast-x',open?L-6:L-w-80,16);
- if(x<=L-w-70)return;
- cv.roundRect(x-2,y-2,w+4,h+4,14,'#000000aa');
- cv.roundRect(x,y,w,h,12,'#1b1e24');
- cv.strokeRoundRect(x,y,w,h,12,1,'#3a3f47');
- cv.roundRect(x+12,y+14,5,h-28,2.5,toast.color);
- text(cv,toast.msg,x+30,y+35,19,C.text,'left','bold');
+ const tw=cv.textWidth?cv.textWidth(toast.msg||'',23,{font:'bold',literal:true}):(toast.msg||'').length*12;
+ const w=Math.min(1200,Math.round(tw)+(cv.own?136:72)),h=70,x=L-6;
+ // Drops in from above the top of the page (under the header) and goes back up.
+ // (each time it opens it starts above the page, also the first time and after a pause in frames)
+ if(open&&!toast.shown){G.smooth('toast-y',null);G.smooth('toast-y',-h-30);}
+ toast.shown=!!open;
+ const y=G.smooth('toast-y',open?42:-h-30,15);
+ if(y<=-h-24)return;
+ cv.roundRect(x-3,y-1,w+6,h+6,17,'#000000aa');
+ cv.roundRect(x,y,w,h,15,'#1b1e24');
+ cv.strokeRoundRect(x,y,w,h,15,1,'#3a3f47');
+ cv.roundRect(x+14,y+16,6,h-32,3,toast.color);
+ text(cv,toast.msg,x+36,y+h/2+8,23,C.text,'left','bold');
  if(cv.own){
-  const cx=x+w-30,cy=y+h/2;
-  cv.circle(cx,cy,18,'#2b2f36');
-  cv.line(cx-6,cy-6,cx+6,cy+6,2.5,C.text);cv.line(cx-6,cy+6,cx+6,cy-6,2.5,C.text);
-  if(open)cv.target(cx-26,y,52,h,()=>{toast.closed=true;},'toastClose',26);
+  const cx=x+w-38,cy=y+h/2;
+  cv.circle(cx,cy,23,'#2b2f36');
+  cv.line(cx-8,cy-8,cx+8,cy+8,3,C.text);cv.line(cx-8,cy+8,cx+8,cy-8,3,C.text);
+  if(open)cv.target(cx-34,y,68,h,()=>{toast.closed=true;},'toastClose',30);
  }
 }
 function draw(cv,G,t,v,act){

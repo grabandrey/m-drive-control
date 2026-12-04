@@ -1,4 +1,4 @@
-# M Drive 0.7.1
+# M Drive 0.7.2
 
 Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, max burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.7.1-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.7.2-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -107,3 +107,8 @@ The RPM bar is now a rounded glass tube instead of a slanted block: a capsule wi
 ## 0.7.1 a head-up display style RPM bar
 
 The segmented bar is replaced by one in the style of a head-up display (original vector drawing, the bundled font): a slim 10 px line across the full width, a slanted tick rising from it every 1,000 rpm, the even thousands in 30 px numbers below (the last 1,000 rpm's in red). The end of the line carries a yellow band (the first 250 rpm from 1,000 below the redline) and then a red one. The lit part of the line is M light blue (iDrive 8 skin) or white (iDrive 7 skin), turning yellow and then red as it enters the band, with a bright top edge, a soft glow round it and a white end; ticks it has passed light in their zone's colour. At 150 rpm below the redline the line and its ticks flash red and white as a shift light. The unlit line, band, ticks and numbers are one cached layer.
+
+## 0.7.2 the pill moves on confirmation; a bigger popup from the top
+
+- A control's last confirmed state now stays while a command is in flight (`control.js`): the red pill stays on the current option, the pressed one shows the pending outline, and the pill slides over only when the DME's matching acknowledgement arrives. Before, the state was cleared at the press, so the pill faded out and back in. A failed or unconfirmed command still clears the state (the pill fades out), as before.
+- The status popup is larger (70 px high, 23 px text, a 46 px close button) and drops in from the top of the page, from under the header, instead of sliding in from the left; it goes back up when it times out or is closed. It starts from above every time it opens.

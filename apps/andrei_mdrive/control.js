@@ -24,8 +24,8 @@ class Control {
         const epoch = this.epoch;
         if(kind==='map')this.mapAck={slot:value,status:'sending'};
         this.busy = true; this.note = demo ? 'Simulating...' : 'Sending to DME...';
-        // Clear the old state: a timeout does not establish whether the command took effect.
-        this.state[kind] = null;
+        // The last confirmed state stays while the command is in flight (the UI's pill stays where it is until the DME
+        // answers); a failure or timeout clears it below, as it no longer establishes what is in effect.
         try {
             if (!demo) {
                 const r = await this.link.sendToDme(0x2f,[fn,raw],3000);
@@ -39,6 +39,7 @@ class Control {
             return true;
         } catch(e) {
             if (epoch === this.epoch) {
+                this.state[kind] = null;
                 this.note = 'Not confirmed: ' + String(e.message || e).slice(0,95);
                 if(kind==='map')this.mapAck={slot:value,status:'unconfirmed'};
             }
