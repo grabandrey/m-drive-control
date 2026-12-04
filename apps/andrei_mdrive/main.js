@@ -9,6 +9,7 @@ const UI=require('./ui');
 const {Temperatures}=require('./temperatures');
 const {MapFeedback}=require('./map_feedback');
 const {Boost}=require('./boost');
+const MAPS=require('./maps');
 mgu.run({async start(ctx) {
     const {ui,settings,log}=ctx;
     const seen={rpm:0,speed:0,oil:0,coolant:0};
@@ -55,7 +56,7 @@ mgu.run({async start(ctx) {
     loop=ctx.loop('MAIN',10,render);
     ui.onClick('BTN_PAGE',()=>{page=(page+1)%3;setLabels();repaint();});
     function setLabels() {
-        const labels=[['Map 1','Map 2','Map 3','Map 4'],['OEM','Open','Closed','OEM'],['On','Off','On','Off']][page];
+        const labels=[[1,2,3,4].map(MAPS.button),['OEM','Open','Closed','OEM'],['On','Off','On','Off']][page];
         labels.forEach((s,i)=>ui.text('BTN_'+(i+1),s));
     }
     [1,2,3,4].forEach(n=>ui.onClick('BTN_'+n,()=>page===0?act('map',n):page===1?act('flap',['OEM','OPEN','CLOSED','OEM'][n-1]):act('cooling',n%2===1)));

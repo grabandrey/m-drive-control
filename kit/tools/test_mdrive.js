@@ -27,6 +27,10 @@ async function main(){
  assert.equal(await c.send('map',2),false);c.reset();finish({ok:true,sid:0x6f,data:[1,0]});
  assert.equal(await pending,false);assert.equal(c.state.map,null);
  c.link.available=false;assert.equal(await c.send('map',1),false);
- console.log('PASS: disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
+ const MAPS=require('../../apps/andrei_mdrive/maps');
+ assert.deepEqual(MAPS.MAPS.map(m=>[m.slot,m.hp,m.burbles]),[[1,650,'max'],[2,650,'low'],[3,550,'oem'],[4,460,'oem']]);
+ assert.deepEqual([1,2,3,4].map(MAPS.button),['650 HP Max','650 HP Low','550 HP OEM','460 HP OEM']);
+ assert.equal(MAPS.describe(3),'550 HP · OEM burbles');
+ console.log('PASS: map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

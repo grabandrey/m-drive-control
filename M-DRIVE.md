@@ -1,8 +1,8 @@
-# M Drive 0.4.0
+# M Drive 0.5.0
 
-Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots, OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
+Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, max burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
-The current preview uses a motorsport layout: RPM only (no speed gauge), a full-width horizontal tachometer at the top, and round engine-oil, coolant, gearbox-oil and intake-air instruments beneath it. A fifth gauge shows turbo pressure in bar from the read-only sport-display signal, converted using the vehicle’s pressure-unit setting. Unknown units, invalid/stale data and constant placeholder signals show `--`. Demo boost is simulated. Controls have transparent faces with only a lower rail; selection and press feedback use a red bottom-border glow. The map controls retain a request status beside their heading: sending, DME accepted after a matching positive echo, not confirmed, or demo (not sent). DME acceptance is not active-map readback. Numeric readouts use the bundled Ubuntu font instead of segmented vector digits. Both instrument-design settings use this layout; iDrive 7 selects a white live RPM band and iDrive 8 selects M light blue. Existing control behavior is unchanged.
+The current preview uses a motorsport layout: RPM only (no speed gauge), a full-width horizontal tachometer at the top, and round engine-oil, coolant, gearbox-oil and intake-air instruments beneath it. A fifth gauge shows turbo pressure in bar from the read-only sport-display signal, converted using the vehicle’s pressure-unit setting. Unknown units, invalid/stale data and constant placeholder signals show `--`. Demo boost is simulated. Controls have transparent faces with only a lower rail; selection and press feedback use a red bottom-border glow. Each map tile shows its slot number, power and burble level (three bars: red for max, one blue for low, none for OEM); the map group is the widest of the three. The map controls retain a request status beside their heading: sending, DME accepted after a matching positive echo, not confirmed, or demo (not sent). DME acceptance is not active-map readback. Numeric readouts use the bundled Ubuntu font instead of segmented vector digits. Both instrument-design settings use this layout; iDrive 7 selects a white live RPM band and iDrive 8 selects M light blue. Existing control behavior is unchanged.
 
 ## Preview
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.4.0-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.5.0-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -62,3 +62,7 @@ Settings > Instrument design selects **iDrive 8 - G87** or **iDrive 7 - G80**, i
 To complete it, identify the car's model/year/engine, MHD build and DME software, then capture the live Current Map parameter while changing all four slots using the cluster controls. For SOME/IP integration, a validated `config.mapFeedback` profile provides `verified: true` and `signals` entries with `iface`, `field`, `instance`, `activePath`, and optional `zeroBased`. Those interface/field names must also appear in app.json signals permissions. A coherent cluster-menu event can additionally provide menuPath/menuActiveValue, pagePath/mapPageValue and rpmPath/rpmFactor. No guessed identifiers are bundled. A diagnostic rather than SOME/IP source still needs its vehicle-specific reader implemented after capturing that protocol.
 
 Additional test: `node kit/tools/test_mdrive_telemetry.js` covers stale/invalid temperatures, stopped polling, backoff, external active-map changes, invalid slots, menu gating and demo isolation.
+
+## 0.5.0 map tiles
+
+The four map buttons are now tiles that say what each slot holds: **1** 650 HP, max burbles · **2** 650 HP, low burbles · **3** 550 HP, OEM burbles · **4** 460 HP, OEM burbles. The burble level is shown as three bars and a coloured label (red max, blue low, grey OEM). The map group takes the left half of the control row; exhaust flaps and max cooling sit to its right. The native bottom buttons in the software fallback read `650 HP Max`, `650 HP Low`, `550 HP OEM`, `460 HP OEM`. The slots and the commands sent are unchanged; the table lives in `apps/andrei_mdrive/maps.js`.

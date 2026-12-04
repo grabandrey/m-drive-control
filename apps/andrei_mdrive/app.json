@@ -2,7 +2,7 @@
   "id": "andrei_mdrive",
   "title": "M Drive",
   "description": "Motorsport RPM strip, MHD controls, four temperature gauges and turbo pressure in bar.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "vendor": "Andrei",
   "loggingId": "OAB7",
   "iconGlyph": "rpm",
