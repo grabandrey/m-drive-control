@@ -136,7 +136,7 @@ function tachometer(cv,G,v,L,R){
  // Where the band comes from, small under the right end of the header.
  text(cv,lim.source==='dme'?'REV LIMIT FROM DME':lim.source==='waiting'?'REV LIMIT: WAITING FOR DME':'RED LINE '+lim.limit.toLocaleString('en-US')+' RPM · S58',R,94,13,lim.source==='dme'?C.text:C.dim,'right','bold');
 }
-// Status popup, top left: shown when the status changes, gone after 3 s or when its close button is pressed.
+// Status popup, top right: shown when the status changes, gone after 3 s or when its close button is pressed.
 const ACK={sending:'Sending to DME...',accepted:'DME accepted',unconfirmed:'Not confirmed',demo:'Demo - not sent',disabled:'Enable MHD+ in Settings first',unavailable:'DME unavailable'};
 const TOAST_MS=3000;
 const toast={msg:null,color:C.dim,at:0,closed:true,lastNote:undefined,lastAck:undefined};
@@ -152,16 +152,18 @@ function status(v,now){
 }
 // Bigger than the page's text: 28 px white on a solid M red panel.
 const TOAST_H=96,TOAST_R=22,TOAST_FONT=28;
-function drawToast(cv,G,L){
+// edge: the content area's right edge (the screen's on a wide screen); the popup keeps the same gap to it and to the top.
+const TOAST_GAP=24,PAGE_TOP=38;
+function drawToast(cv,G,edge){
  const now=Date.now(),open=!toast.closed&&toast.msg&&now-toast.at<TOAST_MS;
  const h=TOAST_H,r=TOAST_R;
  const tw=cv.textWidth?cv.textWidth(toast.msg||'',TOAST_FONT,{font:'bold',literal:true}):(toast.msg||'').length*15;
- const w=Math.min(1400,Math.round(tw)+(cv.own?170:84)),x=L-6;
- // Drops in from above the top of the page to just under the top widget (map and RPM stay in view) and goes back up.
+ const w=Math.min(1400,Math.round(tw)+(cv.own?170:84)),x=edge-TOAST_GAP-w;
+ // Drops in from above the top of the page to the top right corner, as far from the top as from the right, and goes back up.
  // (each time it opens it starts above the page, also the first time and after a pause in frames)
  if(open&&!toast.shown){G.smooth('toast-y',null);G.smooth('toast-y',-h-30);}
  toast.shown=!!open;
- const to=open?212:-h-30,y=G.smooth('toast-y',to,15);
+ const to=open?PAGE_TOP+TOAST_GAP:-h-30,y=G.smooth('toast-y',to,15);
  if(y<=-h-24)return;
  cv.roundRect(x-4,y+2,w+8,h+8,r+3,'#00000088');
  cv.roundRect(x,y,w,h,r,C.red);
@@ -235,7 +237,7 @@ function draw(cv,G,t,v,act){
  option(cv,cool,1,y,'Off',()=>act('cooling',false),'coolOff',v.busy);
  // Status: a popup over the top left.
  status(Object.assign({},v,{note:cv.own?v.note:['Maps','Exhaust flaps','Max cooling'][v.page]+' - use the bottom buttons'}),Date.now());
- drawToast(cv,G,L);
+ drawToast(cv,G,sp?sp.x1:W);
  return cv;
 }
 module.exports={draw,W,H,TEMP_SPECS,toast};
