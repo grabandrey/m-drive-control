@@ -1,4 +1,4 @@
-# M Drive 0.8.8
+# M Drive 0.8.9
 
 Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, medium burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.8.8-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.8.9-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -170,3 +170,7 @@ The top widget has no card behind it: the map on the left, a hairline, and the R
 ## 0.8.8 icons in the top widget
 
 The power has a shaded ECU module beside it (metal body, pins, a dark die with the M stripes) and the burble level a chrome exhaust tip with flames out of it: long and red for max, orange for medium, short and blue for low, none for OEM. Original vector drawing in `apps/andrei_mdrive/icons.js`, cached as layers: downloaded pictures would not show on mgu-render's own dialect (pixel images are upstream-only), and vectors stay sharp at any scale.
+
+## 0.8.9 side by side, the bar to the right edge
+
+In the top widget the ECU with the power and the exhaust tip with the burble level sit side by side under the `MHD MAP n` line (the level large, its bars and BURBLES small under it), at fixed places so the bar never moves. The RPM bar starts just after them and its line now reaches the right edge of the content, level with the controls below.

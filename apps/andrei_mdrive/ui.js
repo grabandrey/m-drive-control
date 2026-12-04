@@ -37,25 +37,27 @@ function option(cv,seg,i,y,label,run,key,disabled,size){
 // then the burble level as three rising bars and its name in the level's colour (red max, orange medium, blue low,
 // grey OEM). A map still being sent shows dimmed until the DME accepts it; no map known shows dashes.
 const BURBLE_COLOR={max:C.red,medium:'#ff8f1f',low:C.blue,oem:C.dim};
+const tw=(cv,str,size,font)=>cv.textWidth?cv.textWidth(String(str),size,{font,literal:true}):String(str).length*size*0.55;
+// Two blocks side by side under the "MHD MAP n" line: the ECU and the power, then the exhaust tip and the burble level.
+// Their positions are fixed (the widest power and level), so the RPM bar beside them never moves. Returns the right edge.
 function mapPanel(cv,G,slot,x,top,pending){
  const m=MAPS.map(slot);
- const tw=(str,size,font)=>cv.textWidth?cv.textWidth(String(str),size,{font,literal:true}):String(str).length*size*0.55;
  [C.blue,C.navy,C.red].forEach((c,i)=>cv.quad([[x+8+i*9,top+20],[x+14+i*9,top+20],[x+8+i*9,top+36],[x+2+i*9,top+36]],c));
- text(cv,m?'MHD MAP '+m.slot:'MHD MAP',x+40,top+35,17,C.dim,'left','bold');
- if(pending)text(cv,'SENDING',x+40+tw(m?'MHD MAP '+m.slot:'MHD MAP',17,'bold')+12,top+35,14,C.blue,'left','bold');
- // the ECU next to the power, the exhaust tip (flames for the burble level) next to the burbles
- const tx=x+ICONS.ECU_W+12;
- ICONS.ecu(cv,G,x,top+50);
- ICONS.tip(cv,G,x-2,top+108,m?m.burbles:'oem');
- if(!m){text(cv,'--',tx,top+100,60,C.dim,'left','num');text(cv,'Select a map below',tx,top+138,17,C.dim,'left','bold');return;}
+ const head=m?'MHD MAP '+m.slot:'MHD MAP';
+ text(cv,head,x+40,top+35,17,C.dim,'left','bold');
+ if(pending)text(cv,'SENDING',x+40+tw(cv,head,17,'bold')+12,top+35,14,C.blue,'left','bold');
+ const hx=x+ICONS.ECU_W+10,hpW=tw(cv,'650',60,'num')+8+tw(cv,'HP',22,'bold');
+ const bx=hx+hpW+34,lx=bx+ICONS.TIP_W-4,labW=Math.max(tw(cv,'MEDIUM',24,'bold'),36+tw(cv,'BURBLES',14,'bold'));
+ ICONS.ecu(cv,G,x,top+74);
+ ICONS.tip(cv,G,bx,top+82,m?m.burbles:'oem');
+ if(!m){text(cv,'--',hx,top+124,60,C.dim,'left','num');text(cv,'SELECT',lx,top+108,20,C.dim,'left','bold');text(cv,'A MAP BELOW',lx,top+130,14,C.dim,'left','bold');return lx+labW;}
  const color=pending?C.dim:BURBLE_COLOR[m.burbles],lit=MAPS.LEVEL[m.burbles];
- text(cv,m.hp,tx-2,top+100,60,pending?C.dim:C.text,'left','num');
- text(cv,'HP',tx+tw(m.hp,60,'num')+8,top+100,22,C.dim,'left','bold');
- const label=MAPS.BURBLES[m.burbles].replace(/ burbles$/i,'').toUpperCase();
- text(cv,label,tx,top+136,20,color,'left','bold');
- const bx=tx+tw(label,20,'bold')+12;
- for(let k=0;k<3;k++){const hgt=7+k*5;cv.roundRect(bx+k*8,top+136-hgt,5,hgt,2,k<lit?color:'#373c43');}
- text(cv,'BURBLES',bx+34,top+136,15,C.dim,'left','bold');
+ text(cv,m.hp,hx-2,top+124,60,pending?C.dim:C.text,'left','num');
+ text(cv,'HP',hx+tw(cv,m.hp,60,'num')+8,top+124,22,C.dim,'left','bold');
+ text(cv,MAPS.BURBLES[m.burbles].replace(/ burbles$/i,'').toUpperCase(),lx,top+108,24,color,'left','bold');
+ for(let k=0;k<3;k++){const hgt=6+k*4;cv.roundRect(lx+k*8,top+130-hgt,5,hgt,2,k<lit?color:'#373c43');}
+ text(cv,'BURBLES',lx+34,top+130,14,C.dim,'left','bold');
+ return lx+labW;
 }
 const TEMP_SPECS=[
  {key:'oil',label:'ENGINE OIL',min:40,max:160,color:C.red},
@@ -100,7 +102,7 @@ function tachometer(cv,G,v,L,R){
  const ly=134,lh=8,tickH=34,tickDx=16;                 // line top and thickness; tick rise and lean
  const lean=tickDx/tickH;                               // x per px of height, for everything slanted
  const top=ly-tickH,bottom=ly+lh;
- const x0=L+4,x1=R-tickDx-6,X=r=>x0+(x1-x0)*Math.max(0,Math.min(1,r/max));
+ const x0=L+4,x1=R-lh*lean,X=r=>x0+(x1-x0)*Math.max(0,Math.min(1,r/max));
  // A slanted piece from x a to b (bottom edge) between rows y0 and y1.
  const piece=(c,a,b,y0,y1,col)=>{if(b>a)c.quad([[a+(bottom-y0)*lean,y0],[b+(bottom-y0)*lean,y0],[b+(bottom-y1)*lean,y1],[a+(bottom-y1)*lean,y1]],col);};
  const lx=Math.floor(L-24);
@@ -202,12 +204,12 @@ function draw(cv,G,t,v,act){
  // The map pill follows a verified live read-back when there is one, else the map the DME accepted.
  const mapSel=Number.isInteger(v.mapStatus.active)?v.mapStatus.active:v.state.map;
  const mapPending=v.mapAck&&v.mapAck.status==='sending'?v.mapAck.slot:null;
- const WT=46,WB=194,PADX=4,split=L+Math.max(340,Math.round(TW*0.2));
+ const WT=46,WB=194,PADX=4;
+ const split=Math.round(mapPanel(cv,G,Number.isInteger(mapPending)?mapPending:mapSel,L+PADX,WT,Number.isInteger(mapPending))+36);
  cv.fillRect(split,WT+22,1,WB-WT-44,'#2f343b');
- mapPanel(cv,G,Number.isInteger(mapPending)?mapPending:mapSel,L+PADX,WT,Number.isInteger(mapPending));
  // only when something is off: demo, or no vehicle link (the red line label sits under it)
  if(v.demo||!v.connected)text(cv,v.demo?'DEMO - VEHICLE COMMANDS OFF':'VEHICLE LINK UNAVAILABLE',R-PADX,WT+32,14,v.demo?C.blue:'#ff8f1f','right','bold');
- tachometer(cv,G,v,split+40,R-PADX);
+ tachometer(cv,G,v,split+40,R);
  // Controls sit on the bottom of the screen (14 px clear); the gauges are centred in the room between them and the bar.
  const bottom=G.pageBottom(cv)-14,y=bottom-TILE_H,hy=y-10;
  // Gauges fill the band between the RPM scale (184) and the control headings: as large as it allows (up to 1.5x, and
