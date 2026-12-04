@@ -27,26 +27,26 @@ function segment(cv,G,key,x,y,w,n,sel,pending){
  }
  return {ow,at,on:i=>alpha>0.5&&Math.abs(px-at(i))<ow/2};
 }
-function option(cv,seg,i,y,label,run,key,disabled){
- const x=seg.at(i);
- text(cv,label,x+seg.ow/2,y+42,27,disabled?C.dim:C.text,'center','bold');
+function option(cv,seg,i,y,label,run,key,disabled,size){
+ const x=seg.at(i);size=size||27;
+ text(cv,label,x+seg.ow/2,y+32+size*0.37,size,disabled?C.dim:C.text,'center','bold');
  if(cv.own&&!disabled)cv.target(x,y,seg.ow,TILE_H,run,key,R);
 }
-// A map option: slot number, power, and burble level (red for max, blue for low, grey for OEM; white on the pill).
+// What the selected map holds, on the MHD MAP heading line: power, then the burble level as three bars and
+// its name (red for max, blue for low, grey for OEM). A map still being sent shows dimmed until it is accepted.
 const BURBLE_COLOR={max:C.red,low:C.blue,oem:C.dim};
-function mapOption(cv,seg,i,y,m,run,disabled){
- const x=seg.at(i),w=seg.ow,onPill=seg.on(i);
+function mapInfo(cv,slot,right,y,pending){
+ const m=MAPS.map(slot);if(!m)return;
  const tw=(str,size,font)=>cv.textWidth?cv.textWidth(String(str),size,{font,literal:true}):String(str).length*size*0.55;
- const mid=x+w/2,label=MAPS.BURBLES[m.burbles].toUpperCase();
- text(cv,m.slot,x+20,y+26,16,onPill?C.text:C.dim,'left','bold');
- const hpW=tw(m.hp,32,'num')+6+tw('HP',18,'bold'),hx=mid-hpW/2;
- text(cv,m.hp,hx,y+31,32,disabled?C.dim:C.text,'left','num');
- text(cv,'HP',hx+hpW,y+31,18,onPill?C.text:C.dim,'right','bold');
- const lit=m.burbles==='max'?3:m.burbles==='low'?1:0,color=onPill?C.text:BURBLE_COLOR[m.burbles];
- const bw=tw(label,15,'bold'),bx=mid-(bw+26)/2;
- for(let k=0;k<3;k++){const hgt=5+k*3;cv.fillRect(bx+k*7,y+52-hgt,5,hgt,k<lit?color:onPill?'#ffffff55':'#373c43');}
- text(cv,label,bx+26,y+52,15,disabled?C.dim:color,'left','bold');
- if(cv.own&&!disabled)cv.target(x,y,w,TILE_H,run,'map'+m.slot,R);
+ const label=MAPS.BURBLES[m.burbles].toUpperCase(),color=pending?C.dim:BURBLE_COLOR[m.burbles];
+ const lw=tw(label,17,'bold'),hpw=tw(m.hp,24,'num'),gap=18;
+ let x=right-lw;
+ text(cv,label,x,y,17,color,'left','bold');
+ const lit=m.burbles==='max'?3:m.burbles==='low'?1:0;x-=28;
+ for(let k=0;k<3;k++){const hgt=6+k*4;cv.fillRect(x+k*7,y-hgt,5,hgt,k<lit?color:'#373c43');}
+ x-=gap;
+ text(cv,'HP',x,y,17,C.dim,'right','bold');
+ text(cv,m.hp,x-tw('HP',17,'bold')-5,y,24,pending?C.dim:C.text,'right','num');
 }
 const TEMP_SPECS=[
  {key:'oil',label:'ENGINE OIL',min:40,max:160,color:C.red},
@@ -218,7 +218,10 @@ function draw(cv,G,t,v,act){
  const mapSel=Number.isInteger(v.mapStatus.active)?v.mapStatus.active:v.state.map;
  const mapPending=v.mapAck&&v.mapAck.status==='sending'?v.mapAck.slot:null;
  const maps=segment(cv,G,'map',30,y,716,4,idx(mapSel),idx(mapPending));
- MAPS.MAPS.forEach((m,i)=>mapOption(cv,maps,i,y,m,()=>act('map',m.slot),v.busy));
+ // The pills say only the slot number; the line above says what the selected map holds.
+ MAPS.MAPS.forEach((m,i)=>option(cv,maps,i,y,String(m.slot),()=>act('map',m.slot),'map'+m.slot,v.busy,32));
+ if(Number.isInteger(mapPending))mapInfo(cv,mapPending,746,hy+2,true);
+ else if(Number.isInteger(mapSel))mapInfo(cv,mapSel,746,hy+2,false);
  text(cv,'EXHAUST FLAPS',790,hy,18,C.dim,'left','bold');
  const FLAPS=['OEM','OPEN','CLOSED'],fi=FLAPS.indexOf(v.state.flap);
  const flaps=segment(cv,G,'flap',790,y,364,3,fi<0?null:fi);

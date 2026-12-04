@@ -1,4 +1,4 @@
-# M Drive 0.6.2
+# M Drive 0.6.3
 
 Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, max burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.6.2-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.6.3-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -88,3 +88,7 @@ The RPM bar is drawn as a glass tube: a bevelled dark rim lit along its lower ch
 ## 0.6.2 a 3D RPM block
 
 The RPM bar is now a solid block drawn in oblique 3D: a front face shaded like a rounded surface, a top face receding 30 px right and 15 px up (lit from the front edge, darker towards the back), and an end cap on the right where the fill stops, so the fill reads as a lit glass bar inside a smoky glass block. The block casts a shadow on the floor below it; the fill throws coloured light on the floor and into the empty glass ahead of it; a white edge outlines the fill's front and top. The glass gloss, specular streak and low reflection stay, with a faint sheen on the top face. Solid shading rows overlap by a pixel so no seams show; translucent glass rows do not overlap, so they do not add up into stripes. `× 1000` moves up to clear the top face.
+
+## 0.6.3 map numbers in the pills, details above
+
+The map pills now say only the slot number (1-4, 32 px). What the selected map holds is shown on the MHD MAP heading line, right-aligned over the map group: power (`650 HP`), the burble level as three bars, and its name (`MAX BURBLES` red, `LOW BURBLES` blue, `OEM BURBLES` grey). While a map is being sent its details show dimmed; once the DME accepts it they light up. With no map known the line is empty. The fallback's native buttons keep the longer labels (`650 HP Max` ...).
