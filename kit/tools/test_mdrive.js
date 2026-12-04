@@ -56,25 +56,6 @@ async function main(){
   const fs=require('fs'),os=require('os'),f=require('path').join(os.tmpdir(),'mdrive-catalog-test.json');fs.writeFileSync(f,JSON.stringify(db));
   assert.equal(new RpmLimits({spec:{}},f).find().lines.length,2);
   assert.match(new RpmLimits({spec:{}},'/nonexistent/catalog.json').find().error,/not readable/);}
- // The popup's blurred backdrop: on the renderer, copies of the ops under it (clipped, faded, shifted, chrome left
- // out) ending back at the placement's transform; in software, the canvas's pixels blurred with the corners kept.
- {const blur=require('../../apps/andrei_mdrive/blur');const record=require('../runtime/record');const {Canvas}=require('../runtime/canvas');
-  const r=new record.Recorder(1600,520,{textScale:1});r.place={scale:1.5,ox:10,oy:20};
-  r.clear('#050609');r.fillRect(0,0,400,100,'#ff0000');r.fillRect(900,300,50,50,'#00ff00');r.xf(1,0,0).fillRect(0,0,50,50,'#0000ff').xf();
-  const s=blur.under(r.words(),0,0,300,80);assert.equal(s.bg,record.pack('#050609'));
-  assert.equal(s.words.length,6);                                        // only the red rect: not the far one, not the chrome
-  const n0=r.n;assert.equal(blur.frost(r,20,10,200,60,10,0),true);
-  const u=r.words().subarray(n0),f=new Float32Array(u.buffer,u.byteOffset,u.length);
-  const OP=record.OP;let i=0,xfs=0,clips=0,last=null;const L={1:1,2:5,13:4,14:0,16:1,17:3};
-  while(i<u.length){const op=u[i];if(op===OP.XF){xfs++;last=f[i+1];}if(op===OP.CLIP)clips++;i+=1+L[op];}
-  assert.equal(i,u.length);assert.equal(clips,1);assert.equal(xfs,1+24+1);assert.equal(last,0);
-  assert.equal(blur.frost(Object.assign(new record.Recorder(100,100),{place:null}),0,0,10,10,5,0),false);
-  const c=new Canvas(200,100);c.clear('#000000');c.fillRect(100,0,100,100,'#ffffff');
-  blur.backdrop(c,50,10,100,80,false,20);
-  const px=(x,y)=>c.d[(y*200+x)*4];
-  assert.ok(px(100,50)>60&&px(100,50)<200);assert.ok(px(99,50)>40);   // the edge is soft inside
-  assert.equal(px(148,11),255);assert.equal(px(51,11),0);             // corners outside the radius as they were
- }
  // What the DME last confirmed is kept over a restart (map and flaps; not max cooling), shown as 'remembered', never in
  // demo or with the controls off, and forgotten when a command fails. The read-back probe only reads.
  {const {StatusStore}=require('../../apps/andrei_mdrive/status_store');const fs=require('fs'),os=require('os');
@@ -97,6 +78,6 @@ async function main(){
   const vw=rb.view();assert.match(vw.lines[0],/64FD  ASG_EL_AGK .*00 64/);assert.match(vw.lines[1],/no: request out of range/);
   const busy=new Readback(()=>({available:true,readDid:async()=>{throw Error('sent');}}),null,()=>true);await busy.poll();
  }
- console.log('PASS: MHD state kept over restarts, read-back probe, popup blur (renderer copies, software pixels), rev limits (S58 standard, DME profile, staleness, demo, finder), confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
+ console.log('PASS: MHD state kept over restarts, read-back probe, rev limits (S58 standard, DME profile, staleness, demo, finder), confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

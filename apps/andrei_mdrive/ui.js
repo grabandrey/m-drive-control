@@ -3,7 +3,6 @@
 // Original vector drawing; no OEM bitmap assets or fonts bundled.
 const W=1600,H=520;
 const MAPS=require('./maps');
-const blur=require('./blur');
 const C={bg:'#050609',surface:'#131519',edge:'#34383f',text:'#f4f5f7',dim:'#9da5b0',blue:'#81c4ff',navy:'#16588e',red:'#ed172d'};
 function text(cv,s,x,y,size,color,align,font){cv.text(String(s),x,y,size,color||C.text,{font:font||'label',align:align||'left',literal:true});}
 // Controls are segmented groups: a dark pill-shaped track, and a red pill behind the selected option that
@@ -139,7 +138,7 @@ function status(v,now){
  toast.lastAck=ackKey;toast.lastNote=note;
  if(msg){toast.msg=msg;toast.color=color;toast.at=now;toast.closed=false;}
 }
-// Bigger than the page's text: 28 px over a frosted panel, the page under it blurred (blur.js) and tinted.
+// Bigger than the page's text: 28 px white on a solid M red panel.
 const TOAST_H=96,TOAST_R=22,TOAST_FONT=28;
 function drawToast(cv,G,L){
  const now=Date.now(),open=!toast.closed&&toast.msg&&now-toast.at<TOAST_MS;
@@ -153,15 +152,12 @@ function drawToast(cv,G,L){
  const to=open?36:-h-30,y=G.smooth('toast-y',to,15);
  if(y<=-h-24)return;
  cv.roundRect(x-4,y+2,w+8,h+8,r+3,'#00000088');
- const frosted=blur.backdrop(cv,x,y,w,h,Math.abs(y-to)>0.5,r);
- cv.roundRect(x,y,w,h,r,frosted?'#12151a66':'#1b1e24e6');
- cv.gradientRect(x+r,y+1,w-2*r,h*0.45,[[0,'#ffffff14'],[1,'#ffffff00']]);
- cv.strokeRoundRect(x,y,w,h,r,1.5,'#ffffff2e');
- cv.roundRect(x+18,y+22,7,h-44,3.5,toast.color);
+ cv.roundRect(x,y,w,h,r,C.red);
+ cv.roundRect(x+18,y+22,7,h-44,3.5,'#ffffff');
  text(cv,toast.msg,x+44,y+h/2+10,TOAST_FONT,C.text,'left','bold');
  if(cv.own){
   const cx=x+w-50,cy=y+h/2;
-  cv.circle(cx,cy,30,'#ffffff1f');
+  cv.circle(cx,cy,30,'#00000033');
   cv.line(cx-10,cy-10,cx+10,cy+10,3.5,C.text);cv.line(cx-10,cy+10,cx+10,cy-10,3.5,C.text);
   if(open)cv.target(cx-44,y,88,h,()=>{toast.closed=true;},'toastClose',40);
  }
