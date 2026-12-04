@@ -11,6 +11,8 @@ const {MapFeedback}=require('./map_feedback');
 const {Boost}=require('./boost');
 const MAPS=require('./maps');
 const {RpmLimits}=require('./rpm_limits');
+const {StatusStore}=require('./status_store');
+const {Readback}=require('./readback');
 mgu.run({async start(ctx) {
     const {ui,settings,log}=ctx;
     const seen={rpm:0,speed:0,oil:0,coolant:0};
@@ -43,18 +45,21 @@ mgu.run({async start(ctx) {
         if(!d.demo) Object.keys(seen).forEach(k=>{if(!seen[k] || Date.now()-seen[k]>(k==='rpm'||k==='speed'?5000:30000)) d[k]=null;});
         return d;
     }
-    const control=new Control({enabled:()=>settings.get('control')==='mhd',demo:()=>settings.get('demo')==='on',rpm:()=>{const d=data();return d.demo?null:d.rpm;}});
+    const control=new Control({enabled:()=>settings.get('control')==='mhd',demo:()=>settings.get('demo')==='on',rpm:()=>{const d=data();return d.demo?null:d.rpm;},
+        store:new StatusStore(ctx.dataDir,log)});
+    const readback=new Readback(()=>control.link,log,()=>control.busy);
+    const syncProbe=()=>{if(settings.get('statusProbe')==='on'&&settings.get('demo')!=='on'&&ui.isVisible('MAIN'))readback.start();else readback.stop();};
     let loop=null,page=0;
     const repaint=()=>{if(loop) loop.kick();};
     const act=(kind,value)=>{if(kind==='map')feedback.reset();const p=control.send(kind,value);repaint();return p.then(repaint).catch(e=>log.error('control',e));};
     async function render() {
         const cv=ctx.canvas(UI.W,UI.H)||new Canvas(UI.W,UI.H);
-        UI.draw(cv,G,ctx.theme(),{data:data(),state:control.state,busy:control.busy,note:control.note,mapAck:control.mapAck,
+        UI.draw(cv,G,ctx.theme(),{data:data(),state:control.state,source:control.source,busy:control.busy,note:control.note,mapAck:control.mapAck,
             skin:settings.get('skin')||'id8',mapStatus:feedback.view(control.state.map,settings.get('demo')==='on'),
             demo:settings.get('demo')==='on',connected:!!(control.link&&control.link.available),
             redline:Number(settings.get('redline'))||8000,units:settings.get('units'),page,
             limits:limits.limits(Number(settings.get('redline'))||8000,settings.get('demo')==='on'),
-            finder:settings.get('limitFinder')==='on'?limits.find():null},act);
+            finder:settings.get('limitFinder')==='on'?limits.find():settings.get('statusProbe')==='on'?readback.view():null},act);
         await ui.image('MAIN_GFX',cv);
     }
     loop=ctx.loop('MAIN',10,render);
@@ -67,9 +72,9 @@ mgu.run({async start(ctx) {
     ['BTN_PAGE','BTN_1','BTN_2','BTN_3','BTN_4'].forEach(b=>ctx.hideButton&&ctx.hideButton(b));
     ctx.onTab(()=>repaint());
     const syncThermal=()=>{if(ui.isVisible('MAIN')&&settings.get('demo')!=='on')thermal.start();else thermal.stop();};
-    ui.onVisible((name)=>{if(name==='MAIN')syncThermal();});
-    settings.onChange(key=>{if(key==='control'||key==='demo'){control.reset();feedback.reset();}if(key==='demo'){boost.reset();syncThermal();}repaint();});
-    syncThermal();
+    ui.onVisible((name)=>{if(name==='MAIN'){syncThermal();syncProbe();}});
+    settings.onChange(key=>{if(key==='control'||key==='demo'){control.reset();feedback.reset();}if(key==='demo'){boost.reset();syncThermal();}if(key==='statusProbe'||key==='demo')syncProbe();repaint();});
+    syncThermal();syncProbe();
     boost.start().catch(e=>log.warn(String(e)));
     feedback.start().catch(e=>log.warn(String(e)));
     limits.start().catch(e=>log.warn('rpm limits: '+e));
@@ -77,7 +82,7 @@ mgu.run({async start(ctx) {
     try {
         control.link=await new DiagLink(ctx.signals,log).init();
         control.link.onAvailable(()=>{control.reset();feedback.reset();repaint();});
-        control.note='Select a control - current DME state unknown';
+        if(control.state.map===null&&control.state.flap===null)control.note='Select a control - current DME state unknown';
     } catch(e) {control.note='Diagnostic link unavailable';log.warn(String(e));}
     repaint();
 }});

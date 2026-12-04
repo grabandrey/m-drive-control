@@ -154,7 +154,7 @@ function drawToast(cv,G,L){
  if(y<=-h-24)return;
  cv.roundRect(x-4,y+2,w+8,h+8,r+3,'#00000088');
  const frosted=blur.backdrop(cv,x,y,w,h,Math.abs(y-to)>0.5,r);
- cv.roundRect(x,y,w,h,r,frosted?'#13161b9e':'#1b1e24');
+ cv.roundRect(x,y,w,h,r,frosted?'#12151a66':'#1b1e24e6');
  cv.gradientRect(x+r,y+1,w-2*r,h*0.45,[[0,'#ffffff14'],[1,'#ffffff00']]);
  cv.strokeRoundRect(x,y,w,h,r,1.5,'#ffffff2e');
  cv.roundRect(x+18,y+22,7,h-44,3.5,toast.color);
@@ -170,11 +170,18 @@ function drawToast(cv,G,L){
 // gauges, so a photo of the screen identifies the signal.
 function drawFinder(cv,f,L,R,top,bottom){
  cv.roundRect(L,top,R-L,bottom-top,14,'#0e1014f2');cv.strokeRoundRect(L,top,R-L,bottom-top,14,1,'#3a3f47');
- text(cv,'REV LIMIT SIGNAL FINDER',L+24,top+34,20,C.red,'left','bold');
- text(cv,'Fields in the head unit\'s catalog that may carry the rev limit. Send a photo of this screen. Turn off in Settings.',L+24,top+58,15,C.dim,'left');
+ text(cv,f.title||'REV LIMIT SIGNAL FINDER',L+24,top+34,20,C.red,'left','bold');
+ text(cv,f.hint||'Fields in the head unit\'s catalog that may carry the rev limit. Send a photo of this screen. Turn off in Settings.',L+24,top+58,15,C.dim,'left');
  if(f.error)text(cv,f.error,L+24,top+92,17,C.text,'left','bold');
  const cols=2,colW=(R-L-48)/cols,rows=Math.max(1,Math.floor((bottom-top-90)/19));
  f.lines.slice(0,rows*cols).forEach((l,i)=>text(cv,l.length>90?l.slice(0,88)+'…':l,L+24+Math.floor(i/rows)*colW,top+88+(i%rows)*19,14,C.text,'left'));
+}
+// A group's heading; after a restart, 'LAST SET' says the pill is what M Drive last set (MHD has no read-back).
+function heading(cv,s,x,y,source){
+ const w=text(cv,s,x,y,18,C.dim,'left','bold');
+ if(source!=='remembered')return;
+ const tw=cv.textWidth?cv.textWidth(s,18,{font:'bold',literal:true}):s.length*10;
+ text(cv,'· LAST SET',x+tw+10,y,15,'#ff8f1f','left','bold');
 }
 function draw(cv,G,t,v,act){
  // Left and right edges of the content: the whole screen's width where the kit says it is wider than the page
@@ -199,7 +206,7 @@ function draw(cv,G,t,v,act){
  // Three groups across the full width: maps 46 %, exhaust flaps 25 %, max cooling the rest.
  const gap=44,room=TW-2*gap,mw=Math.round(room*0.46),fw=Math.round(room*0.25),cw=room-mw-fw;
  const mx=L,fx=mx+mw+gap,kx=fx+fw+gap;
- text(cv,'MHD MAP',mx,hy,18,C.dim,'left','bold');
+ heading(cv,'MHD MAP',mx,hy,v.source&&v.source.map);
  // The map pill follows a verified live read-back when there is one, else the map the DME accepted.
  const slots=MAPS.MAPS.map(m=>m.slot),idx=n=>{const i=slots.indexOf(n);return i<0?null:i;};
  const mapSel=Number.isInteger(v.mapStatus.active)?v.mapStatus.active:v.state.map;
@@ -209,7 +216,7 @@ function draw(cv,G,t,v,act){
  MAPS.MAPS.forEach((m,i)=>option(cv,maps,i,y,String(m.slot),()=>act('map',m.slot),'map'+m.slot,v.busy,32));
  if(Number.isInteger(mapPending))mapInfo(cv,mapPending,mx+mw,hy+2,true);
  else if(Number.isInteger(mapSel))mapInfo(cv,mapSel,mx+mw,hy+2,false);
- text(cv,'EXHAUST FLAPS',fx,hy,18,C.dim,'left','bold');
+ heading(cv,'EXHAUST FLAPS',fx,hy,v.source&&v.source.flap);
  const FLAPS=['OEM','OPEN','CLOSED'],fi=FLAPS.indexOf(v.state.flap);
  const flaps=segment(cv,G,'flap',fx,y,fw,3,fi<0?null:fi);
  FLAPS.forEach((m,i)=>option(cv,flaps,i,y,m==='OPEN'?'Open':m==='CLOSED'?'Closed':'OEM',()=>act('flap',m),'flap'+m,v.busy));

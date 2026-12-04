@@ -75,6 +75,28 @@ async function main(){
   assert.ok(px(100,50)>60&&px(100,50)<200);assert.ok(px(99,50)>40);   // the edge is soft inside
   assert.equal(px(148,11),255);assert.equal(px(51,11),0);             // corners outside the radius as they were
  }
- console.log('PASS: popup blur (renderer copies, software pixels), rev limits (S58 standard, DME profile, staleness, demo, finder), confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
+ // What the DME last confirmed is kept over a restart (map and flaps; not max cooling), shown as 'remembered', never in
+ // demo or with the controls off, and forgotten when a command fails. The read-back probe only reads.
+ {const {StatusStore}=require('../../apps/andrei_mdrive/status_store');const fs=require('fs'),os=require('os');
+  const dir=fs.mkdtempSync(require('path').join(os.tmpdir(),'mdrive-state-'));
+  let fin;const mk=(o)=>{const c=new Control(Object.assign({enabled:()=>true,demo:()=>false,rpm:()=>1000,store:new StatusStore(dir)},o||{}));c.link={available:true,sendToDme:()=>new Promise(r=>{fin=r;})};return c;};
+  let c3=mk();assert.equal(c3.state.map,null);
+  let p=c3.send('map',3);fin({ok:true,sid:0x6f,data:[1,2]});await p;
+  p=c3.send('flap','CLOSED');fin({ok:true,sid:0x6f,data:[2,2]});await p;
+  p=c3.send('cooling',true);fin({ok:true,sid:0x6f,data:[3,1]});await p;
+  assert.equal(c3.source.map,'dme');
+  c3=mk();assert.deepEqual(c3.state,{map:3,flap:'CLOSED',cooling:null});assert.equal(c3.source.map,'remembered');
+  c3.reset();assert.equal(c3.state.map,3);assert.match(c3.note,/last set/);
+  assert.equal(mk({demo:()=>true}).state.map,null);assert.equal(mk({enabled:()=>false}).state.map,null);
+  p=c3.send('map',1);assert.equal(c3.state.map,3);fin({ok:false,reason:'timeout'});await p;
+  assert.equal(mk().state.map,null);assert.equal(mk().state.flap,'CLOSED');
+  fs.writeFileSync(require('path').join(dir,'mhd-state.json'),'{"map":{"value":9,"at":1},"flap":"x"}');assert.deepEqual(mk().state,{map:null,flap:null,cooling:null});
+  const {Readback}=require('../../apps/andrei_mdrive/readback');const calls=[];
+  const rb=new Readback(()=>({available:true,readDid:async(d)=>{calls.push(d.join(','));return d[0]===0x64?{ok:true,data:[0,100]}:{ok:false,reason:'request out of range'};}}),null,()=>false);
+  await rb.poll();assert.deepEqual(calls,['100,253','98,253','74,101']);
+  const vw=rb.view();assert.match(vw.lines[0],/64FD  ASG_EL_AGK .*00 64/);assert.match(vw.lines[1],/no: request out of range/);
+  const busy=new Readback(()=>({available:true,readDid:async()=>{throw Error('sent');}}),null,()=>true);await busy.poll();
+ }
+ console.log('PASS: MHD state kept over restarts, read-back probe, popup blur (renderer copies, software pixels), rev limits (S58 standard, DME profile, staleness, demo, finder), confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

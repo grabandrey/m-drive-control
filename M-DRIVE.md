@@ -1,4 +1,4 @@
-# M Drive 0.8.2
+# M Drive 0.8.3
 
 Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, medium burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.8.2-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.8.3-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -144,3 +144,9 @@ Without the DME's own limit (no verified `config.rpmLimits` profile, as shipped;
 ## 0.8.2 a bigger, frosted status popup
 
 The status popup is bigger (96 px tall, 28 px text, a 60 px close button) and frosted: what is under it is blurred and tinted, with a faint top sheen and a light hairline edge. The renderer has no blur of its own, and mgu-render's own dialect shows no pixel pictures, so the frost is made from the page's own draw ops: those under the popup are drawn again, clipped to it, as the average of 24 copies shifted round a 10 px circle (`apps/andrei_mdrive/blur.js`; only the CLIP, ALPHA and XF ops, so it works on every renderer). In the software path the canvas's pixels under it are blurred instead (three box passes), corners kept outside the rounded edge.
+
+## 0.8.3 MHD state kept over restarts, a read-back probe, a clearer popup
+
+- **MHD has no read-back.** Its UDS commands only echo; nothing published reads the active map, the flap mode or max cooling back from the DME (MHD's own app logs a "current map" through its proprietary logger). So M Drive keeps what the DME last **confirmed** (its echo) for the map and the exhaust flaps in `data/mhd-state.json`, and shows it again after the app or the head unit restarts, with an orange `· LAST SET` beside the group's heading until a new command is confirmed. A failed or unanswered command forgets that control's state (unknown). Max cooling is not kept: it is a temporary mode, unknown after a restart. Never in demo, nor with the vehicle controls off. A change made elsewhere (MHD's app, the cluster menu, a reflash: slot 1) is not seen.
+- **Settings → DME read-back probe → On** reads, every 2 s while the screen is shown, the DME's own exhaust-flap identifiers from BMW's SGBD (UDS 0x22, read-only: `64FD` ASG_EL_AGK output position, `62FD` ASW_EL_AGK, `4A65` ISAGK) and shows their raw replies over the gauges, never alongside a command. Photographs with MHD's flaps on OEM, Open and Closed give their decoding; until then the controls do not use them.
+- The status popup's panel is more transparent (40 % tint over the blur).
