@@ -76,54 +76,46 @@ function tempGauge(cv,G,s,value,cx,cy,units,k){
  text(cv,Math.round(convert(s.max)),cx+K(48),cy+K(92),K(17),C.dim,'center');
  text(cv,s.label,cx,cy+K(118),K(19),C.text,'center','bold');
 }
-// The RPM bar in a motorsport cluster style: a row of slanted segments, 250 rpm each, across the full width.
-// Lit segments are M light blue (iDrive 8 skin) or white (iDrive 7 skin), turning orange 2,000 rpm before the
-// redline and red for the last 1,000; the segment the needle is in lights partly. Each lit segment is shaded (a bright
-// top edge, a deeper foot); a thin progress line under the bar carries a bright tip; at the redline the lit segments
-// flash as a shift light. Unlit segments, the scale and its numbers are a cached layer.
+// The RPM bar in the style of a head-up display: one slim line across the full width with a slanted tick rising
+// from it every 1,000 rpm and the even thousands in large numbers below. A yellow then red band marks the end of the
+// line (from 1,000 rpm before the redline: yellow for the first quarter, then red). The lit part of the line is M light
+// blue (iDrive 8 skin) or white (iDrive 7 skin), yellow and then red as it enters the band; ticks it has passed light in
+// its colour; it glows softly. At 150 rpm below the redline the line and ticks flash red and white as a shift light.
 const hex2=(c)=>{c=c.replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16));};
 const mixc=(a,b,t)=>{const A=hex2(a),B=hex2(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');};
-const ZONE={blue:'#81c4ff',white:'#eef1f5',orange:'#ff8f1f',red:'#ed172d'};
+const ZONE={blue:'#81c4ff',white:'#f1f3f6',yellow:'#ffc21a',red:'#ff2a3a'};
 function tachometer(cv,G,v,L,R){
- const y=100,h=34,slant=11,gap=4,max=v.redline,step=250,n=Math.round(max/step),valid=Number.isFinite(v.data.rpm);
- const sw=(R-L-slant)/n,X=r=>L+(R-L-slant)*Math.max(0,Math.min(1,r/max));
- // A segment's parallelogram from x a to b (bottom edge), rows y0..y1 of the bar.
- const seg=(c,a,b,y0,y1,col)=>{const o=yy=>slant*(1-(yy-y)/h);if(b>a)c.quad([[a+o(y0),y0],[b+o(y0),y0],[b+o(y1),y1],[a+o(y1),y1]],col);};
- const zoneOf=i=>{const r=i*step;return r>=max-1000?'red':r>=max-2000?'orange':null;};
- // (the layer starts at the bar's left edge, which is left of 0 on a screen wider than the page)
+ const max=v.redline,valid=Number.isFinite(v.data.rpm);
+ const ly=128,lh=10,tickH=30,tickDx=15,slant=4;       // line top, thickness; tick rise and lean; the line's slanted ends
+ const x0=L+4,x1=R-tickDx-4,X=r=>x0+(x1-x0)*Math.max(0,Math.min(1,r/max));
+ const yb=X(max-1000),rb=X(max-750);                   // the yellow band, then the red one
+ // A piece of the line from a to b, its ends slanted like the ticks.
+ const bar=(c,a,b,col,y0,h)=>{y0=y0==null?ly:y0;h=h==null?lh:h;if(b>a)c.quad([[a+slant,y0],[b+slant,y0],[b,y0+h],[a,y0+h]],col);};
+ const tick=(c,x,col,w)=>c.line(x,ly,x+tickDx,ly-tickH,w||3,col);
  const lx=Math.floor(L-24);
- cv.blit(G.layer('mdrive-rpm-seg-'+max+'-'+Math.round(L)+'-'+Math.round(R),Math.ceil(R-lx+24),180,c=>{
-  const S=(a,b,y0,y1,col)=>seg(c,a-lx,b-lx,y0,y1,col);
-  for(let i=0;i<n;i++){const a=L+i*sw,b=a+sw-gap,z=zoneOf(i);
-   S(a,b,y,y+h,z==='red'?'#2a0b10':z==='orange'?'#2a1a0b':'#181b20');
-   S(a,b,y,y+2,z==='red'?'#4a1520':z==='orange'?'#4a3015':'#2b3038');
-  }
-  // The scale: a hairline with a mark and number every 1,000 rpm, in the zone's colour.
-  c.line(L-lx,y+h+8,R-slant-lx,y+h+8,1,'#2c3138');
-  for(let r=0;r<=max;r+=1000){const xx=X(r)-lx,z=r>=max-1000?C.red:r>=max-2000?ZONE.orange:C.text;
-   c.line(xx,y+h+8,xx,y+h+15,2,z===C.text?C.dim:z);
-   text(c,r/1000,xx,y+h+40,22,z,r===0?'left':r===max?'right':'center','num');
+ cv.blit(G.layer('mdrive-rpm-hud-'+max+'-'+Math.round(L)+'-'+Math.round(R),Math.ceil(R-lx+24),190,c=>{
+  const o=x=>x-lx;
+  // The unlit line, its band, the ticks and the numbers.
+  c.quad([[o(x0)+slant,ly],[o(yb)+slant,ly],[o(yb),ly+lh],[o(x0),ly+lh]],'#2a2e35');
+  c.quad([[o(yb)+slant,ly],[o(rb)+slant,ly],[o(rb),ly+lh],[o(yb),ly+lh]],'#8a6a10');
+  c.quad([[o(rb)+slant,ly],[o(x1)+slant,ly],[o(x1),ly+lh],[o(rb),ly+lh]],'#8a1620');
+  for(let r=0;r<=max;r+=1000){const xx=o(X(r)),red=r>=max-1000;
+   c.line(xx,ly,xx+tickDx,ly-tickH,3,red?'#8a1620':'#565c66');
+   if(r%2000===0)text(c,r/1000,xx+2,ly+lh+38,30,red?C.red:C.text,'center','num');
   }
  }),lx,0);
  const rpm=G.smooth('race-rpm-strip',valid?v.data.rpm:null,22);
  if(valid&&Number.isFinite(rpm)&&rpm>0){
   const base=v.skin==='id7'?ZONE.white:ZONE.blue,shift=rpm>=max-150,blink=shift&&Math.floor(Date.now()/90)%2===0;
-  const full=Math.min(n,Math.floor(rpm/step)),part=(rpm-full*step)/step;
-  for(let i=0;i<=full&&i<n;i++){
-   const a=L+i*sw,w=(sw-gap)*(i<full?1:part);if(w<=0.5)continue;
-   const z=zoneOf(i),col=blink?'#ffffff':shift?C.red:z?ZONE[z]:base;
-   seg(cv,a,a+w,y,y+h,col);
-   seg(cv,a,a+w,y,y+5,mixc(col,'#ffffff',0.55));
-   seg(cv,a,a+w,y+h-7,y+h,mixc(col,'#000000',0.35));
-  }
-  // Progress line under the bar with a bright tip.
-  const e=X(rpm),tip=shift?C.red:rpm>=max-1000?C.red:rpm>=max-2000?ZONE.orange:base;
-  // (in the zones' colours: the base colour, orange, red)
-  const o=X(max-2000),r7=X(max-1000);
-  cv.fillRect(L,y+h+6,Math.max(0,Math.min(e,o)-L),3,shift?C.red:base);
-  if(e>o)cv.fillRect(o,y+h+6,Math.min(e,r7)-o,3,shift?C.red:ZONE.orange);
-  if(e>r7)cv.fillRect(r7,y+h+6,e-r7,3,C.red);
-  cv.fillRect(Math.max(L,e-3),y+h+3,4,9,'#ffffff');
+  const e=X(rpm),col=x=>blink?'#ffffff':shift?ZONE.red:x>=rb?ZONE.red:x>=yb?ZONE.yellow:base;
+  // Soft glow under the lit line, then the line in its zones' colours.
+  const parts=[[x0,Math.min(e,yb)],[yb,Math.min(e,rb)],[rb,e]].filter(p=>p[1]>p[0]);
+  parts.forEach(([a,b])=>{const c0=col(a);bar(cv,a-2,b+2,c0+'26',ly-4,lh+8);bar(cv,a-1,b+1,c0+'40',ly-2,lh+4);});
+  parts.forEach(([a,b])=>{const c0=col(a);bar(cv,a,b,c0);bar(cv,a,b,mixc(c0,'#ffffff',0.5),ly,3);});
+  // Ticks the line has passed light up in their zone's colour.
+  for(let r=0;r<=max;r+=1000){const xx=X(r);if(xx>e)break;tick(cv,xx,col(xx),3.5);}
+  // The line's end: a bright edge.
+  cv.line(e+slant,ly,e,ly+lh,2.5,'#ffffff');
  }
  const value=valid?Math.round(G.hold('rpm',v.data.rpm,100)/10)*10:'--',mid=(L+R)/2;
  text(cv,value,mid+5,81,46,C.text,'right','num');
@@ -178,7 +170,7 @@ function draw(cv,G,t,v,act){
  const bottom=G.pageBottom(cv)-14,y=bottom-TILE_H,hy=y-10;
  // Gauges fill the band between the RPM scale (184) and the control headings: as large as it allows (up to 1.5x, and
  // no wider than a fifth of the width each), centred in it.
- const top=184,band=hy-36-top,k=Math.max(0.9,Math.min(1.5,band/GAUGE_H,TW/5/180));
+ const top=192,band=hy-36-top,k=Math.max(0.9,Math.min(1.5,band/GAUGE_H,TW/5/180));
  const cy=Math.round(top+76*k+(band-GAUGE_H*k)/2);
  TEMP_SPECS.forEach((s,i)=>tempGauge(cv,G,s,v.data[s.key],L+TW*(i+0.5)/5,cy,v.units,k));
  // Three groups across the full width: maps 46 %, exhaust flaps 25 %, max cooling the rest.
