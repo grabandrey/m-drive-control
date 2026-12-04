@@ -126,9 +126,9 @@ function tachometer(cv,G,v,L,R){
  // Where the band comes from, small under the right end of the header.
  text(cv,lim.source==='dme'?'REV LIMIT FROM DME':lim.source==='waiting'?'REV LIMIT: WAITING FOR DME':'RED LINE '+lim.limit.toLocaleString('en-US')+' RPM · S58',R,94,13,lim.source==='dme'?C.text:C.dim,'right','bold');
 }
-// Status popup, top left: shown when the status changes, gone after 10 s or when its close button is pressed.
+// Status popup, top left: shown when the status changes, gone after 3 s or when its close button is pressed.
 const ACK={sending:'Sending to DME...',accepted:'DME accepted',unconfirmed:'Not confirmed',demo:'Demo - not sent',disabled:'Enable MHD+ in Settings first',unavailable:'DME unavailable'};
-const TOAST_MS=10000;
+const TOAST_MS=3000;
 const toast={msg:null,color:C.dim,at:0,closed:true,lastNote:undefined,lastAck:undefined};
 function status(v,now){
  const ackKey=v.mapAck?v.mapAck.slot+':'+v.mapAck.status:null,note=v.note||null;
@@ -189,20 +189,17 @@ function draw(cv,G,t,v,act){
  cv.clear(C.bg);
  if(sp)cv.fillRect(sp.x0,38,sp.x1-sp.x0,G.pageBottom(cv)-30,C.bg);
  G.frame(cv,t,['M Drive'],0,[]);
- // The top widget: one card, the selected map on the left, a hairline, the RPM bar on the right.
+ // The top widget: the selected map on the left, a hairline, the RPM bar on the right (on the page, no card).
  const slots=MAPS.MAPS.map(m=>m.slot),idx=n=>{const i=slots.indexOf(n);return i<0?null:i;};
  // The map pill follows a verified live read-back when there is one, else the map the DME accepted.
  const mapSel=Number.isInteger(v.mapStatus.active)?v.mapStatus.active:v.state.map;
  const mapPending=v.mapAck&&v.mapAck.status==='sending'?v.mapAck.slot:null;
- const WT=46,WB=194,PADX=30,split=L+Math.max(330,Math.round(TW*0.25));
- cv.roundRect(L,WT,TW,WB-WT,24,C.surface);
- cv.gradientRect(L+24,WT+1,TW-48,40,[[0,'#ffffff0a'],[1,'#ffffff00']]);
- cv.strokeRoundRect(L,WT,TW,WB-WT,24,1,'#2a2e35');
+ const WT=46,WB=194,PADX=4,split=L+Math.max(300,Math.round(TW*0.18));
  cv.fillRect(split,WT+22,1,WB-WT-44,'#2f343b');
  mapPanel(cv,Number.isInteger(mapPending)?mapPending:mapSel,L+PADX,WT,Number.isInteger(mapPending));
  // only when something is off: demo, or no vehicle link (the red line label sits under it)
  if(v.demo||!v.connected)text(cv,v.demo?'DEMO - VEHICLE COMMANDS OFF':'VEHICLE LINK UNAVAILABLE',R-PADX,WT+32,14,v.demo?C.blue:'#ff8f1f','right','bold');
- tachometer(cv,G,v,split+PADX+10,R-PADX);
+ tachometer(cv,G,v,split+40,R-PADX);
  // Controls sit on the bottom of the screen (14 px clear); the gauges are centred in the room between them and the bar.
  const bottom=G.pageBottom(cv)-14,y=bottom-TILE_H,hy=y-10;
  // Gauges fill the band between the RPM scale (184) and the control headings: as large as it allows (up to 1.5x, and
