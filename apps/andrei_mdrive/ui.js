@@ -32,21 +32,21 @@ function option(cv,seg,i,y,label,run,key,disabled,size){
  text(cv,label,x+seg.ow/2,y+32+size*0.37,size,disabled?C.dim:C.text,'center','bold');
  if(cv.own&&!disabled)cv.target(x,y,seg.ow,TILE_H,run,key,R);
 }
-// What the selected map holds, on the MHD MAP heading line: power, then the burble level as three bars and
-// its name (red for max, blue for low, grey for OEM). A map still being sent shows dimmed until it is accepted.
-const BURBLE_COLOR={max:C.red,low:C.blue,oem:C.dim};
+// What the selected map holds, on the MHD MAP heading line, right-aligned over the map group: the power large
+// ("650" and a small "HP"), a hairline, then the burble level as three rising bars and its name in the level's colour
+// (red max, orange medium, blue low, grey OEM). A map still being sent shows dimmed until the DME accepts it.
+const BURBLE_COLOR={max:C.red,medium:'#ff8f1f',low:C.blue,oem:C.dim};
 function mapInfo(cv,slot,right,y,pending){
  const m=MAPS.map(slot);if(!m)return;
  const tw=(str,size,font)=>cv.textWidth?cv.textWidth(String(str),size,{font,literal:true}):String(str).length*size*0.55;
- const label=MAPS.BURBLES[m.burbles].toUpperCase(),color=pending?C.dim:BURBLE_COLOR[m.burbles];
- const lw=tw(label,17,'bold'),hpw=tw(m.hp,24,'num'),gap=18;
- let x=right-lw;
- text(cv,label,x,y,17,color,'left','bold');
- const lit=m.burbles==='max'?3:m.burbles==='low'?1:0;x-=28;
- for(let k=0;k<3;k++){const hgt=6+k*4;cv.fillRect(x+k*7,y-hgt,5,hgt,k<lit?color:'#373c43');}
- x-=gap;
- text(cv,'HP',x,y,17,C.dim,'right','bold');
- text(cv,m.hp,x-tw('HP',17,'bold')-5,y,24,pending?C.dim:C.text,'right','num');
+ const label=MAPS.BURBLES[m.burbles].toUpperCase(),color=pending?C.dim:BURBLE_COLOR[m.burbles],lit=MAPS.LEVEL[m.burbles];
+ let x=right-tw(label,20,'bold');
+ text(cv,label,x,y,20,color,'left','bold');
+ x-=14+3*8;
+ for(let k=0;k<3;k++){const hgt=8+k*6;cv.roundRect(x+k*8,y-hgt,5,hgt,2,k<lit?color:'#373c43');}
+ x-=18;cv.fillRect(x,y-24,1,26,'#3a3f47');x-=18;
+ text(cv,'HP',x,y,18,C.dim,'right','bold');
+ text(cv,m.hp,x-tw('HP',18,'bold')-6,y,36,pending?C.dim:C.text,'right','num');
 }
 const TEMP_SPECS=[
  {key:'oil',label:'ENGINE OIL',min:40,max:160,color:C.red},
@@ -173,7 +173,7 @@ function draw(cv,G,t,v,act){
  const bottom=G.pageBottom(cv)-14,y=bottom-TILE_H,hy=y-10;
  // Gauges fill the band between the RPM scale (184) and the control headings: as large as it allows (up to 1.5x, and
  // no wider than a fifth of the width each), centred in it.
- const top=192,band=hy-36-top,k=Math.max(0.9,Math.min(1.5,band/GAUGE_H,TW/5/180));
+ const top=192,band=hy-50-top,k=Math.max(0.9,Math.min(1.5,band/GAUGE_H,TW/5/180));
  const cy=Math.round(top+76*k+(band-GAUGE_H*k)/2);
  TEMP_SPECS.forEach((s,i)=>tempGauge(cv,G,s,v.data[s.key],L+TW*(i+0.5)/5,cy,v.units,k));
  // Three groups across the full width: maps 46 %, exhaust flaps 25 %, max cooling the rest.

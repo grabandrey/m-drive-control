@@ -2,7 +2,7 @@
 
 <img src="docs/mdrive/icon.png" width="140" alt="M Drive icon">
 
-A motorsport dashboard for rooted BMW MGU head units with iDrive 7 or iDrive 8. Full-width RPM strip, engine oil, water temperature, gearbox oil, intake air and turbo pressure in bar. Includes four MHD map selectors (1: 650 HP, max burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), exhaust-flap controls and max cooling.
+A motorsport dashboard for rooted BMW MGU head units with iDrive 7 or iDrive 8. Full-width RPM strip, engine oil, water temperature, gearbox oil, intake air and turbo pressure in bar. Includes four MHD map selectors (1: 650 HP, medium burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), exhaust-flap controls and max cooling.
 
 ![M Drive dashboard in the offline emulator](docs/mdrive/dashboard.png)
 

@@ -1,6 +1,6 @@
-# M Drive 0.7.2
+# M Drive 0.7.3
 
-Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, max burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
+Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, medium burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
 The current preview uses a motorsport layout: RPM only (no speed gauge), a full-width horizontal tachometer at the top, and round engine-oil, coolant, gearbox-oil and intake-air instruments beneath it. A fifth gauge shows turbo pressure in bar from the read-only sport-display signal, converted using the vehicle’s pressure-unit setting. Unknown units, invalid/stale data and constant placeholder signals show `--`. Demo boost is simulated. Controls have transparent faces with only a lower rail; selection and press feedback use a red bottom-border glow. Each map tile shows its slot number, power and burble level (three bars: red for max, one blue for low, none for OEM); the map group is the widest of the three. The map controls retain a request status beside their heading: sending, DME accepted after a matching positive echo, not confirmed, or demo (not sent). DME acceptance is not active-map readback. Numeric readouts use the bundled Ubuntu font instead of segmented vector digits. Both instrument-design settings use this layout; iDrive 7 selects a white live RPM band and iDrive 8 selects M light blue. Existing control behavior is unchanged.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.7.2-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.7.3-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -112,3 +112,8 @@ The segmented bar is replaced by one in the style of a head-up display (original
 
 - A control's last confirmed state now stays while a command is in flight (`control.js`): the red pill stays on the current option, the pressed one shows the pending outline, and the pill slides over only when the DME's matching acknowledgement arrives. Before, the state was cleared at the press, so the pill faded out and back in. A failed or unconfirmed command still clears the state (the pill fades out), as before.
 - The status popup is larger (70 px high, 23 px text, a 46 px close button) and drops in from the top of the page, from under the header, instead of sliding in from the left; it goes back up when it times out or is closed. It starts from above every time it opens.
+
+## 0.7.3 map 1 medium burbles; a bigger map readout
+
+- Map 1 is now 650 HP with **medium** burbles (was max); map 2 stays 650 HP, low burbles. `maps.js` gains the medium level (two of three bars, orange); the fallback's native button reads `650 HP Med`.
+- The readout over the map group is larger and simpler: the power at 36 px with a small `HP`, a hairline, then three rising rounded bars and the burble name at 20 px in the level's colour (red max, orange medium, blue low, grey OEM). The gauges leave it a little more room.

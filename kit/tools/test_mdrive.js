@@ -28,8 +28,8 @@ async function main(){
  assert.equal(await pending,false);assert.equal(c.state.map,null);
  c.link.available=false;assert.equal(await c.send('map',1),false);
  const MAPS=require('../../apps/andrei_mdrive/maps');
- assert.deepEqual(MAPS.MAPS.map(m=>[m.slot,m.hp,m.burbles]),[[1,650,'max'],[2,650,'low'],[3,550,'oem'],[4,460,'oem']]);
- assert.deepEqual([1,2,3,4].map(MAPS.button),['650 HP Max','650 HP Low','550 HP OEM','460 HP OEM']);
+ assert.deepEqual(MAPS.MAPS.map(m=>[m.slot,m.hp,m.burbles]),[[1,650,'medium'],[2,650,'low'],[3,550,'oem'],[4,460,'oem']]);
+ assert.deepEqual([1,2,3,4].map(MAPS.button),['650 HP Med','650 HP Low','550 HP OEM','460 HP OEM']);
  assert.equal(MAPS.describe(3),'550 HP · OEM burbles');
  // The confirmed state stays while a command is in flight, and moves only on the DME's answer.
  {let fin;const c2=new Control({enabled:()=>true,demo:()=>false,rpm:()=>1000});c2.link={available:true,sendToDme:()=>new Promise(r=>{fin=r;})};
