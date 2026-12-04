@@ -3,6 +3,7 @@
 // Original vector drawing; no OEM bitmap assets or fonts bundled.
 const W=1600,H=520;
 const MAPS=require('./maps');
+const blur=require('./blur');
 const C={bg:'#050609',surface:'#131519',edge:'#34383f',text:'#f4f5f7',dim:'#9da5b0',blue:'#81c4ff',navy:'#16588e',red:'#ed172d'};
 function text(cv,s,x,y,size,color,align,font){cv.text(String(s),x,y,size,color||C.text,{font:font||'label',align:align||'left',literal:true});}
 // Controls are segmented groups: a dark pill-shaped track, and a red pill behind the selected option that
@@ -138,26 +139,31 @@ function status(v,now){
  toast.lastAck=ackKey;toast.lastNote=note;
  if(msg){toast.msg=msg;toast.color=color;toast.at=now;toast.closed=false;}
 }
+// Bigger than the page's text: 28 px over a frosted panel, the page under it blurred (blur.js) and tinted.
+const TOAST_H=96,TOAST_R=22,TOAST_FONT=28;
 function drawToast(cv,G,L){
  const now=Date.now(),open=!toast.closed&&toast.msg&&now-toast.at<TOAST_MS;
- const tw=cv.textWidth?cv.textWidth(toast.msg||'',23,{font:'bold',literal:true}):(toast.msg||'').length*12;
- const w=Math.min(1200,Math.round(tw)+(cv.own?136:72)),h=70,x=L-6;
+ const h=TOAST_H,r=TOAST_R;
+ const tw=cv.textWidth?cv.textWidth(toast.msg||'',TOAST_FONT,{font:'bold',literal:true}):(toast.msg||'').length*15;
+ const w=Math.min(1400,Math.round(tw)+(cv.own?170:84)),x=L-6;
  // Drops in from above the top of the page (under the header) and goes back up.
  // (each time it opens it starts above the page, also the first time and after a pause in frames)
  if(open&&!toast.shown){G.smooth('toast-y',null);G.smooth('toast-y',-h-30);}
  toast.shown=!!open;
- const y=G.smooth('toast-y',open?42:-h-30,15);
+ const to=open?36:-h-30,y=G.smooth('toast-y',to,15);
  if(y<=-h-24)return;
- cv.roundRect(x-3,y-1,w+6,h+6,17,'#000000aa');
- cv.roundRect(x,y,w,h,15,'#1b1e24');
- cv.strokeRoundRect(x,y,w,h,15,1,'#3a3f47');
- cv.roundRect(x+14,y+16,6,h-32,3,toast.color);
- text(cv,toast.msg,x+36,y+h/2+8,23,C.text,'left','bold');
+ cv.roundRect(x-4,y+2,w+8,h+8,r+3,'#00000088');
+ const frosted=blur.backdrop(cv,x,y,w,h,Math.abs(y-to)>0.5,r);
+ cv.roundRect(x,y,w,h,r,frosted?'#13161b9e':'#1b1e24');
+ cv.gradientRect(x+r,y+1,w-2*r,h*0.45,[[0,'#ffffff14'],[1,'#ffffff00']]);
+ cv.strokeRoundRect(x,y,w,h,r,1.5,'#ffffff2e');
+ cv.roundRect(x+18,y+22,7,h-44,3.5,toast.color);
+ text(cv,toast.msg,x+44,y+h/2+10,TOAST_FONT,C.text,'left','bold');
  if(cv.own){
-  const cx=x+w-38,cy=y+h/2;
-  cv.circle(cx,cy,23,'#2b2f36');
-  cv.line(cx-8,cy-8,cx+8,cy+8,3,C.text);cv.line(cx-8,cy+8,cx+8,cy-8,3,C.text);
-  if(open)cv.target(cx-34,y,68,h,()=>{toast.closed=true;},'toastClose',30);
+  const cx=x+w-50,cy=y+h/2;
+  cv.circle(cx,cy,30,'#ffffff1f');
+  cv.line(cx-10,cy-10,cx+10,cy+10,3.5,C.text);cv.line(cx-10,cy+10,cx+10,cy-10,3.5,C.text);
+  if(open)cv.target(cx-44,y,88,h,()=>{toast.closed=true;},'toastClose',40);
  }
 }
 // The rev limit signal finder (setting): the head unit's catalog fields that may carry the DME's rev limit, over the
