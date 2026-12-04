@@ -149,7 +149,7 @@ function drawToast(cv,G,L){
  // (each time it opens it starts above the page, also the first time and after a pause in frames)
  if(open&&!toast.shown){G.smooth('toast-y',null);G.smooth('toast-y',-h-30);}
  toast.shown=!!open;
- const to=open?36:-h-30,y=G.smooth('toast-y',to,15);
+ const to=open?56:-h-30,y=G.smooth('toast-y',to,15);
  if(y<=-h-24)return;
  cv.roundRect(x-4,y+2,w+8,h+8,r+3,'#00000088');
  cv.roundRect(x,y,w,h,r,C.red);
