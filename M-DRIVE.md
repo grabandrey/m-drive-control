@@ -1,4 +1,4 @@
-# M Drive 0.6.4
+# M Drive 0.7.0
 
 Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, max burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.6.4-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.7.0-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -96,3 +96,10 @@ The map pills now say only the slot number (1-4, 32 px). What the selected map h
 ## 0.6.4 a rounded glass tube
 
 The RPM bar is now a rounded glass tube instead of a slanted block: a capsule with round ends inside a bevelled rim (lit on top), its inside darkest under the rim and lifting towards the bottom, the redline zone tinted red. The fill is a round-ended capsule inset 3 px, shaded like a cylinder: a bright highlight near the top, the colour through the middle, deep underneath and a thin rim of reflected light along the bottom edge; past the redline minus 1,000 rpm it turns red. Light spills softly into the glass ahead of the fill and onto the floor below it (blue or white, red under the redline zone). A gloss over the upper half, a specular streak near the top and a faint reflection low down sit over everything; the tube casts a soft shadow. Rim, inside, scale and gloss are cached layers.
+
+## 0.7.0 full width, bigger gauges, segmented RPM bar
+
+- **Full width.** In the full-screen layout the kit now tells the page how wide the screen's content area is in page units (`cv.span`, `kit/runtime/display.js`); on a screen wider than the page (iDrive 8's 2880 x 764 area, where the page was scaled to fit the height and left about 300 px empty at each side) M Drive lays everything out edge to edge, 34 px in from each side. Elsewhere (standard layout, software fallback) it uses the page's 1600 px as before.
+- **Controls on the bottom.** The control row sits 14 px above the bottom of the screen, using any room below the page; no empty band is left under it. The three groups share the full width: maps 46 %, exhaust flaps 25 %, max cooling the rest.
+- **Bigger gauges.** The gauges are back to full size (ring radius 76, value 50 px, names 19 px) and grow with the room between the RPM scale and the controls, up to 1.5x, centred in it; they spread evenly across the full width.
+- **RPM bar in a motorsport cluster style.** A row of slanted segments, 250 rpm each; lit segments M light blue (iDrive 8 skin) or white (iDrive 7 skin), orange from 2,000 rpm before the redline and red for the last 1,000, the segment the rpm is in lit partly; each lit segment has a bright top edge and a deeper foot. Unlit segments show their zone's colour dimly. A thin progress line under the bar in the same zone colours ends in a white tip; numbers every 1,000 rpm in the zone colours. At 150 rpm below the redline the lit segments flash red and white as a shift light. Unlit segments and the scale are one cached layer.

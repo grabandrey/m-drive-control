@@ -676,6 +676,11 @@ class Display {
         // the kit runs the screen: buttons drawn on the page (G.button) take the place of the bar's
         r.own = this.own() && this.active();
         r.extra = r.own && this.place.extra ? this.place.extra : 0;
+        // full-screen layout: the screen's content area left to right in the page's logical px (it can be wider than
+        // the page's 1600: iDrive 8's wide screen). An app that reads it may draw that wide; null elsewhere.
+        r.span = this.active() && this.place.full
+            ? { x0: (HMI.left - this.place.x - this.place.ox) / this.place.scale, x1: (this.place.w - this.place.ox) / this.place.scale }
+            : null;
         return r;
     }
 

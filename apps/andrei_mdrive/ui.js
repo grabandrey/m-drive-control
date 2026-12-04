@@ -55,97 +55,79 @@ const TEMP_SPECS=[
  {key:'intake',label:'INTAKE AIR',min:-20,max:120,color:C.blue},
  {key:'boost',label:'TURBO PRESSURE',min:0,max:3,color:C.blue,unit:'bar'}
 ];
-// Smaller rings (radius 62) with the value, scale and name kept large for reading at a glance.
-function tempGauge(cv,G,s,value,cx,cy,units){
+// Round gauges (ring radius 76 at k = 1, larger where the screen has the room): the value, scale ends and name large
+// for reading at a glance. Their height from the ring's top to the name's baseline is GAUGE_H * k.
+const GAUGE_H=196;
+function tempGauge(cv,G,s,value,cx,cy,units,k){
+ k=k||1;const K=n=>n*k;
  const pressure=s.unit==='bar',f=!pressure&&units==='f',convert=n=>f?n*1.8+32:n;
  const point=(angle,r)=>[cx+Math.sin(angle*Math.PI/180)*r,cy-Math.cos(angle*Math.PI/180)*r];
- cv.arc(cx,cy,61,62,0,360,C.edge);
- cv.arc(cx,cy,52,57,-135,135,C.edge);
- for(let i=0;i<=8;i++){const a=-135+i*270/8,p=point(a,50),q=point(a,i%2?46:43);cv.line(p[0],p[1],q[0],q[1],1,C.dim);}
+ cv.arc(cx,cy,K(75),K(76),0,360,C.edge);
+ cv.arc(cx,cy,K(66),K(72),-135,135,C.edge);
+ for(let i=0;i<=8;i++){const a=-135+i*270/8,p=point(a,K(64)),q=point(a,K(i%2?59:55));cv.line(p[0],p[1],q[0],q[1],1,C.dim);}
  const valid=Number.isFinite(value),v=G.smooth('temp-'+s.key,valid?value:null);
  if(valid){const amount=Math.max(0,Math.min(1,(v-s.min)/(s.max-s.min))),angle=-135+270*amount;
-  if(amount>0)cv.arc(cx,cy,52,57,-135,angle,s.color);
-  const p=point(angle,51),q=point(angle,41);cv.line(p[0],p[1],q[0],q[1],3,C.text);
+  if(amount>0)cv.arc(cx,cy,K(66),K(72),-135,angle,s.color);
+  const p=point(angle,K(65)),q=point(angle,K(53));cv.line(p[0],p[1],q[0],q[1],3,C.text);
  }
- text(cv,valid?(pressure?value.toFixed(2):Math.round(convert(value))):'--',cx,cy+12,40,C.text,'center','num');
- text(cv,pressure?'bar':f?'°F':'°C',cx,cy+30,15,C.dim,'center');
- text(cv,Math.round(convert(s.min)),cx-40,cy+76,15,C.dim,'center');
- text(cv,Math.round(convert(s.max)),cx+40,cy+76,15,C.dim,'center');
- text(cv,s.label,cx+0,cy+98,18,C.text,'center','bold');
+ text(cv,valid?(pressure?value.toFixed(2):Math.round(convert(value))):'--',cx,cy+K(15),K(50),C.text,'center','num');
+ text(cv,pressure?'bar':f?'°F':'°C',cx,cy+K(37),K(17),C.dim,'center');
+ text(cv,Math.round(convert(s.min)),cx-K(48),cy+K(92),K(17),C.dim,'center');
+ text(cv,Math.round(convert(s.max)),cx+K(48),cy+K(92),K(17),C.dim,'center');
+ text(cv,s.label,cx,cy+K(118),K(19),C.text,'center','bold');
 }
-// The RPM bar as a rounded glass tube: a capsule with round ends, shaded like a cylinder (light on top, deep
-// underneath, a thin rim of reflected light along the bottom), a round-ended fill inside it, a glass gloss with a
-// specular streak, light spilling ahead of the fill, and a soft shadow and coloured reflection on the floor below.
+// The RPM bar in a motorsport cluster style: a row of slanted segments, 250 rpm each, across the full width.
+// Lit segments are M light blue (iDrive 8 skin) or white (iDrive 7 skin), turning orange 2,000 rpm before the
+// redline and red for the last 1,000; the segment the needle is in lights partly. Each lit segment is shaded (a bright
+// top edge, a deeper foot); a thin progress line under the bar carries a bright tip; at the redline the lit segments
+// flash as a shift light. Unlit segments, the scale and its numbers are a cached layer.
 const hex2=(c)=>{c=c.replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16));};
-const mixc=(a,b,t,alpha)=>{const A=hex2(a),B=hex2(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')+(alpha==null?'':Math.round(alpha*255).toString(16).padStart(2,'0'));};
-const ramp=(stops,t)=>{let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;
- const A=stops[k],B=stops[k+1],u=Math.max(0,Math.min(1,(t-A[0])/((B[0]-A[0])||1)));
- const al=A[2]==null&&B[2]==null?null:(A[2]==null?1:A[2])+((B[2]==null?1:B[2])-(A[2]==null?1:A[2]))*u;
- return mixc(A[1],B[1],u,al);};
-const solid=stops=>stops.every(s=>s[2]==null);
-const TACH={x:30,y:108,h:40};
-// A capsule a..b, rows top..top+hh, shaded top to bottom with stops, in 2 px rows (solid rows overlap 1 px so no
-// seams show; translucent rows do not, or they would add up into stripes). split: [x, stops] shades the part right of x
-// with other stops (the redline zone).
-function capsule(c,a,b,top,hh,stops,split){
- if(b-a<1)return;
- const r=Math.min(hh/2,(b-a)/2),ry=hh/2,cy=top+ry,ov=solid(stops)?1:0;
- const ext=yy=>{const d=Math.max(-1,Math.min(1,(yy-cy)/ry)),k=Math.sqrt(1-d*d)*r;return [a+r-k,b-r+k];};
- for(let r0=Math.round(top);r0<Math.round(top+hh);r0+=2){
-  const r1=Math.min(r0+2+ov,top+hh),e0=ext(r0),e1=ext(r1),t=(r0+1-top)/hh;
-  const seg=(l0,l1,q0,q1,col)=>{if(q0-l0>0.2||q1-l1>0.2)c.quad([[l0,r0],[q0,r0],[q1,r1],[l1,r1]],col);};
-  if(split&&split[0]<b){const sx=split[0];
-   seg(e0[0],e1[0],Math.min(e0[1],sx),Math.min(e1[1],sx),ramp(stops,t));
-   seg(Math.max(e0[0],sx),Math.max(e1[0],sx),e0[1],e1[1],ramp(split[1],t));
-  }else seg(e0[0],e1[0],e0[1],e1[1],ramp(stops,t));
- }
-}
-const FILL={
- blue:[[0,'#5f9fd8'],[0.1,'#dff0ff'],[0.28,'#b3dbff'],[0.6,'#5ba5ea'],[0.86,'#1d5591'],[1,'#3e7fbd']],
- white:[[0,'#a3a9b2'],[0.1,'#ffffff'],[0.3,'#eef0f3'],[0.62,'#c3c8cf'],[0.86,'#6c727b'],[1,'#9aa0a8']],
- red:[[0,'#b0101f'],[0.1,'#ffc6cb'],[0.28,'#ff6b78'],[0.6,'#e2152a'],[0.86,'#7d0915'],[1,'#b3283a']]
-};
-function tachometer(cv,G,v){
- const {x,y,h}=TACH,w=W-60,max=v.redline,valid=Number.isFinite(v.data.rpm);
- const fraction=n=>Math.max(0,Math.min(1,n/max)),X=n=>x+w*fraction(n);
- const end=X(max),warn=X(max-1000);
- cv.blit(G.layer('motorsport-rpm-tube-'+max,W,192,c=>{
-  // Soft shadow on the floor below the tube.
-  for(let i=0;i<6;i++)capsule(c,x+10+i*2,end-10-i*2,y+h+1+i,2,[[0,'#000000',0.5*(1-i/6)],[1,'#000000',0.5*(1-i/6)]]);
-  // The tube's rim: a bevelled outer ring lit on top, a dark inner lip.
-  capsule(c,x-5,end+5,y-5,h+10,[[0,'#4b525d'],[0.25,'#23272e'],[0.75,'#121418'],[1,'#30353d']]);
-  capsule(c,x-2,end+2,y-2,h+4,[[0,'#020203'],[1,'#0b0c0e']]);
-  // The empty inside: darkest under the top (the rim's shadow), lifting towards the bottom; the redline zone tinted.
-  capsule(c,x,end,y,h,[[0,'#040506'],[0.35,'#121519'],[0.85,'#23272e'],[1,'#2c3139']],[warn,[[0,'#100306'],[0.35,'#2e0a11'],[0.85,'#4c121d'],[1,'#5a1824']]]);
-  // Scale.
-  c.line(x,y+h+10,end,y+h+10,1,C.edge);
-  for(let n=0;n<=max;n+=250){const major=n%1000===0,xx=X(n);
-   c.line(xx,y+h+10,xx,y+h+(major?19:14),major?2:1,n>=max-1000?C.red:C.dim);
-   if(major)text(c,n/1000,xx,188,20,n>=max-1000?C.red:C.text,n===0?'left':n===max?'right':'center','bold');
+const mixc=(a,b,t)=>{const A=hex2(a),B=hex2(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');};
+const ZONE={blue:'#81c4ff',white:'#eef1f5',orange:'#ff8f1f',red:'#ed172d'};
+function tachometer(cv,G,v,L,R){
+ const y=100,h=34,slant=11,gap=4,max=v.redline,step=250,n=Math.round(max/step),valid=Number.isFinite(v.data.rpm);
+ const sw=(R-L-slant)/n,X=r=>L+(R-L-slant)*Math.max(0,Math.min(1,r/max));
+ // A segment's parallelogram from x a to b (bottom edge), rows y0..y1 of the bar.
+ const seg=(c,a,b,y0,y1,col)=>{const o=yy=>slant*(1-(yy-y)/h);if(b>a)c.quad([[a+o(y0),y0],[b+o(y0),y0],[b+o(y1),y1],[a+o(y1),y1]],col);};
+ const zoneOf=i=>{const r=i*step;return r>=max-1000?'red':r>=max-2000?'orange':null;};
+ // (the layer starts at the bar's left edge, which is left of 0 on a screen wider than the page)
+ const lx=Math.floor(L-24);
+ cv.blit(G.layer('mdrive-rpm-seg-'+max+'-'+Math.round(L)+'-'+Math.round(R),Math.ceil(R-lx+24),180,c=>{
+  const S=(a,b,y0,y1,col)=>seg(c,a-lx,b-lx,y0,y1,col);
+  for(let i=0;i<n;i++){const a=L+i*sw,b=a+sw-gap,z=zoneOf(i);
+   S(a,b,y,y+h,z==='red'?'#2a0b10':z==='orange'?'#2a1a0b':'#181b20');
+   S(a,b,y,y+2,z==='red'?'#4a1520':z==='orange'?'#4a3015':'#2b3038');
   }
- }),0,0);
+  // The scale: a hairline with a mark and number every 1,000 rpm, in the zone's colour.
+  c.line(L-lx,y+h+8,R-slant-lx,y+h+8,1,'#2c3138');
+  for(let r=0;r<=max;r+=1000){const xx=X(r)-lx,z=r>=max-1000?C.red:r>=max-2000?ZONE.orange:C.text;
+   c.line(xx,y+h+8,xx,y+h+15,2,z===C.text?C.dim:z);
+   text(c,r/1000,xx,y+h+40,22,z,r===0?'left':r===max?'right':'center','num');
+  }
+ }),lx,0);
  const rpm=G.smooth('race-rpm-strip',valid?v.data.rpm:null,22);
  if(valid&&Number.isFinite(rpm)&&rpm>0){
-  const e=X(rpm),lit=v.skin==='id7'?FILL.white:FILL.blue,glow=v.skin==='id7'?'#ffffff':C.blue,red=e>warn,edge=red?C.red:glow;
-  // Coloured light the fill throws on the floor.
-  for(let i=0;i<4;i++){const al=Math.round(50*(1-i/4)).toString(16).padStart(2,'0'),stop=Math.max(x+14,e-14);
-   cv.fillRect(x+14,y+h+5+i,Math.max(0,Math.min(stop,warn)-x-14),1,glow+al);
-   if(stop>warn)cv.fillRect(warn,y+h+5+i,stop-warn,1,C.red+al);}
-  // Light spilling into the empty glass just ahead of the fill.
-  for(let i=0;i<5;i++)capsule(cv,e-h/2+i*4,e+6+i*4,y+3,h-6,[[0,edge,0.16*(1-i/5)],[1,edge,0.16*(1-i/5)]]);
-  // The fill: inset 3 px inside the tube, round at both ends, red past the redline minus 1,000 rpm.
-  capsule(cv,x+3,Math.max(x+3+8,e-3),y+3,h-6,lit,red?[warn,FILL.red]:null);
+  const base=v.skin==='id7'?ZONE.white:ZONE.blue,shift=rpm>=max-150,blink=shift&&Math.floor(Date.now()/90)%2===0;
+  const full=Math.min(n,Math.floor(rpm/step)),part=(rpm-full*step)/step;
+  for(let i=0;i<=full&&i<n;i++){
+   const a=L+i*sw,w=(sw-gap)*(i<full?1:part);if(w<=0.5)continue;
+   const z=zoneOf(i),col=blink?'#ffffff':shift?C.red:z?ZONE[z]:base;
+   seg(cv,a,a+w,y,y+h,col);
+   seg(cv,a,a+w,y,y+5,mixc(col,'#ffffff',0.55));
+   seg(cv,a,a+w,y+h-7,y+h,mixc(col,'#000000',0.35));
+  }
+  // Progress line under the bar with a bright tip.
+  const e=X(rpm),tip=shift?C.red:rpm>=max-1000?C.red:rpm>=max-2000?ZONE.orange:base;
+  // (in the zones' colours: the base colour, orange, red)
+  const o=X(max-2000),r7=X(max-1000);
+  cv.fillRect(L,y+h+6,Math.max(0,Math.min(e,o)-L),3,shift?C.red:base);
+  if(e>o)cv.fillRect(o,y+h+6,Math.min(e,r7)-o,3,shift?C.red:ZONE.orange);
+  if(e>r7)cv.fillRect(r7,y+h+6,e-r7,3,C.red);
+  cv.fillRect(Math.max(L,e-3),y+h+3,4,9,'#ffffff');
  }
- // Glass over the tube: a broad gloss over the upper half, a sharp specular streak, a faint rim of light underneath.
- cv.blit(G.layer('motorsport-rpm-tube-gloss-'+max,W,192,c=>{
-  capsule(c,x+4,end-4,y+2,h*0.5,[[0,'#ffffff',0.32],[0.35,'#ffffff',0.14],[1,'#ffffff',0]]);
-  capsule(c,x+22,end-22,y+5,4,[[0,'#ffffff',0.55],[1,'#ffffff',0.25]]);
-  capsule(c,x+40,end-40,y+h-6,2,[[0,'#ffffff',0.12],[1,'#ffffff',0.12]]);
- }),0,0);
- const value=valid?Math.round(G.hold('rpm',v.data.rpm,100)/10)*10:'--';
- text(cv,value,805,81,46,C.text,'right','num');
- text(cv,'RPM',819,80,18,C.dim);
- text(cv,'× 1000',x+w,94,14,C.dim,'right');
+ const value=valid?Math.round(G.hold('rpm',v.data.rpm,100)/10)*10:'--',mid=(L+R)/2;
+ text(cv,value,mid+5,81,46,C.text,'right','num');
+ text(cv,'RPM',mid+19,80,18,C.dim);
 }
 // Status popup, top left: shown when the status changes, gone after 10 s or when its close button is pressed.
 const ACK={sending:'Sending to DME...',accepted:'DME accepted',unconfirmed:'Not confirmed',demo:'Demo - not sent',disabled:'Enable MHD+ in Settings first',unavailable:'DME unavailable'};
@@ -161,13 +143,13 @@ function status(v,now){
  toast.lastAck=ackKey;toast.lastNote=note;
  if(msg){toast.msg=msg;toast.color=color;toast.at=now;toast.closed=false;}
 }
-function drawToast(cv,G){
+function drawToast(cv,G,L){
  const now=Date.now(),open=!toast.closed&&toast.msg&&now-toast.at<TOAST_MS;
  const tw=cv.textWidth?cv.textWidth(toast.msg||'',19,{font:'bold',literal:true}):(toast.msg||'').length*10;
  const w=Math.min(1100,Math.round(tw)+(cv.own?110:60)),h=56,y=44;
  // Slides in from the left edge and back out.
- const x=G.smooth('toast-x',open?24:-w-40,16);
- if(x<=-w-30)return;
+ const x=G.smooth('toast-x',open?L-6:L-w-80,16);
+ if(x<=L-w-70)return;
  cv.roundRect(x-2,y-2,w+4,h+4,14,'#000000aa');
  cv.roundRect(x,y,w,h,12,'#1b1e24');
  cv.strokeRoundRect(x,y,w,h,12,1,'#3a3f47');
@@ -181,38 +163,48 @@ function drawToast(cv,G){
  }
 }
 function draw(cv,G,t,v,act){
- cv.clear(C.bg);G.frame(cv,t,['M Drive'],0,[]);
- [C.blue,C.navy,C.red].forEach((c,i)=>cv.quad([[32+i*12,56],[40+i*12,56],[32+i*12,80],[24+i*12,80]],c));
- text(cv,'M Drive',78,77,25,C.text,'left','bold');
- text(cv,v.demo?'DEMO - VEHICLE COMMANDS OFF':v.connected?'MHD+ controls':'Vehicle link unavailable',1570,77,17,v.demo?C.blue:C.dim,'right');
- tachometer(cv,G,v);
- // Any room below the 520 px page is shared out: a little above the gauges, more above the controls.
- const extra=Math.max(0,cv.extra||0),down=Math.min(24,extra/3);
- TEMP_SPECS.forEach((s,i)=>tempGauge(cv,G,s,v.data[s.key],[180,490,800,1110,1420][i],246+down,v.units));
- const controlsDown=down+Math.min(36,Math.max(0,extra-down)/2);
- // Section headings at 372, 64 px tiles at 382-446: about 65 px clear of the page's bottom.
- const y=382+controlsDown,hy=372+controlsDown;
- text(cv,'MHD MAP',30,hy,18,C.dim,'left','bold');
+ // Left and right edges of the content: the whole screen's width where the kit says it is wider than the page
+ // (cv.span, full-screen layout), else the page's 1600 px.
+ const sp=cv.span&&cv.span.x1-cv.span.x0>=1500?cv.span:null;
+ const L=sp?Math.round(sp.x0+34):30,R=sp?Math.round(sp.x1-34):1570,TW=R-L;
+ cv.clear(C.bg);
+ if(sp)cv.fillRect(sp.x0,38,sp.x1-sp.x0,G.pageBottom(cv)-30,C.bg);
+ G.frame(cv,t,['M Drive'],0,[]);
+ [C.blue,C.navy,C.red].forEach((c,i)=>cv.quad([[L+2+i*12,56],[L+10+i*12,56],[L+2+i*12,80],[L-6+i*12,80]],c));
+ text(cv,'M Drive',L+48,77,25,C.text,'left','bold');
+ text(cv,v.demo?'DEMO - VEHICLE COMMANDS OFF':v.connected?'MHD+ controls':'Vehicle link unavailable',R,77,17,v.demo?C.blue:C.dim,'right');
+ tachometer(cv,G,v,L,R);
+ // Controls sit on the bottom of the screen (14 px clear); the gauges are centred in the room between them and the bar.
+ const bottom=G.pageBottom(cv)-14,y=bottom-TILE_H,hy=y-10;
+ // Gauges fill the band between the RPM scale (184) and the control headings: as large as it allows (up to 1.5x, and
+ // no wider than a fifth of the width each), centred in it.
+ const top=184,band=hy-36-top,k=Math.max(0.9,Math.min(1.5,band/GAUGE_H,TW/5/180));
+ const cy=Math.round(top+76*k+(band-GAUGE_H*k)/2);
+ TEMP_SPECS.forEach((s,i)=>tempGauge(cv,G,s,v.data[s.key],L+TW*(i+0.5)/5,cy,v.units,k));
+ // Three groups across the full width: maps 46 %, exhaust flaps 25 %, max cooling the rest.
+ const gap=44,room=TW-2*gap,mw=Math.round(room*0.46),fw=Math.round(room*0.25),cw=room-mw-fw;
+ const mx=L,fx=mx+mw+gap,kx=fx+fw+gap;
+ text(cv,'MHD MAP',mx,hy,18,C.dim,'left','bold');
  // The map pill follows a verified live read-back when there is one, else the map the DME accepted.
  const slots=MAPS.MAPS.map(m=>m.slot),idx=n=>{const i=slots.indexOf(n);return i<0?null:i;};
  const mapSel=Number.isInteger(v.mapStatus.active)?v.mapStatus.active:v.state.map;
  const mapPending=v.mapAck&&v.mapAck.status==='sending'?v.mapAck.slot:null;
- const maps=segment(cv,G,'map',30,y,716,4,idx(mapSel),idx(mapPending));
+ const maps=segment(cv,G,'map',mx,y,mw,4,idx(mapSel),idx(mapPending));
  // The pills say only the slot number; the line above says what the selected map holds.
  MAPS.MAPS.forEach((m,i)=>option(cv,maps,i,y,String(m.slot),()=>act('map',m.slot),'map'+m.slot,v.busy,32));
- if(Number.isInteger(mapPending))mapInfo(cv,mapPending,746,hy+2,true);
- else if(Number.isInteger(mapSel))mapInfo(cv,mapSel,746,hy+2,false);
- text(cv,'EXHAUST FLAPS',790,hy,18,C.dim,'left','bold');
+ if(Number.isInteger(mapPending))mapInfo(cv,mapPending,mx+mw,hy+2,true);
+ else if(Number.isInteger(mapSel))mapInfo(cv,mapSel,mx+mw,hy+2,false);
+ text(cv,'EXHAUST FLAPS',fx,hy,18,C.dim,'left','bold');
  const FLAPS=['OEM','OPEN','CLOSED'],fi=FLAPS.indexOf(v.state.flap);
- const flaps=segment(cv,G,'flap',790,y,364,3,fi<0?null:fi);
+ const flaps=segment(cv,G,'flap',fx,y,fw,3,fi<0?null:fi);
  FLAPS.forEach((m,i)=>option(cv,flaps,i,y,m==='OPEN'?'Open':m==='CLOSED'?'Closed':'OEM',()=>act('flap',m),'flap'+m,v.busy));
- text(cv,'MAX COOLING',1180,hy,18,C.dim,'left','bold');
- const cool=segment(cv,G,'cool',1180,y,390,2,v.state.cooling===true?0:v.state.cooling===false?1:null);
+ text(cv,'MAX COOLING',kx,hy,18,C.dim,'left','bold');
+ const cool=segment(cv,G,'cool',kx,y,cw,2,v.state.cooling===true?0:v.state.cooling===false?1:null);
  option(cv,cool,0,y,'On',()=>act('cooling',true),'coolOn',v.busy);
  option(cv,cool,1,y,'Off',()=>act('cooling',false),'coolOff',v.busy);
- // Status: a popup over the top left instead of a line under the controls.
+ // Status: a popup over the top left.
  status(Object.assign({},v,{note:cv.own?v.note:['Maps','Exhaust flaps','Max cooling'][v.page]+' - use the bottom buttons'}),Date.now());
- drawToast(cv,G);
+ drawToast(cv,G,L);
  return cv;
 }
 module.exports={draw,W,H,TEMP_SPECS,toast};
