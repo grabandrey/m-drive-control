@@ -10,12 +10,14 @@ const {Temperatures}=require('./temperatures');
 const {MapFeedback}=require('./map_feedback');
 const {Boost}=require('./boost');
 const MAPS=require('./maps');
+const {RpmLimits}=require('./rpm_limits');
 mgu.run({async start(ctx) {
     const {ui,settings,log}=ctx;
     const seen={rpm:0,speed:0,oil:0,coolant:0};
     const thermal=new Temperatures(ctx);
     const feedback=new MapFeedback(ctx);
     const boost=new Boost(ctx);
+    const limits=new RpmLimits(ctx);
     // Timestamp each signal separately; unrelated samples must not refresh RPM.
     const signals=Object.create(ctx.signals);
     signals.watch=(iface,instance,fields,logger)=>{
@@ -50,7 +52,9 @@ mgu.run({async start(ctx) {
         UI.draw(cv,G,ctx.theme(),{data:data(),state:control.state,busy:control.busy,note:control.note,mapAck:control.mapAck,
             skin:settings.get('skin')||'id8',mapStatus:feedback.view(control.state.map,settings.get('demo')==='on'),
             demo:settings.get('demo')==='on',connected:!!(control.link&&control.link.available),
-            redline:Number(settings.get('redline'))||8000,units:settings.get('units'),page},act);
+            redline:Number(settings.get('redline'))||8000,units:settings.get('units'),page,
+            limits:(()=>{const d=data(),max=Number(settings.get('redline'))||8000;return limits.limits(max,d.oil,settings.get('demo')==='on');})(),
+            finder:settings.get('limitFinder')==='on'?limits.find():null},act);
         await ui.image('MAIN_GFX',cv);
     }
     loop=ctx.loop('MAIN',10,render);
@@ -68,6 +72,7 @@ mgu.run({async start(ctx) {
     syncThermal();
     boost.start().catch(e=>log.warn(String(e)));
     feedback.start().catch(e=>log.warn(String(e)));
+    limits.start().catch(e=>log.warn('rpm limits: '+e));
     await render();
     try {
         control.link=await new DiagLink(ctx.signals,log).init();

@@ -86,11 +86,6 @@ function tempGauge(cv,G,s,value,cx,cy,units,k){
 const hex2=(c)=>{c=c.replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16));};
 const mixc=(a,b,t)=>{const A=hex2(a),B=hex2(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');};
 const ZONE={blue:'#81c4ff',white:'#f1f3f6',yellow:'#ffc21a',red:'#ff2a3a'};
-// Where the shift band starts for an oil temperature (°C; unknown counts as warm).
-function bandStart(max,oil){
- const warm=max-1000;if(!Number.isFinite(oil))return warm;
- const t=Math.max(0,Math.min(1,(oil-40)/50));return Math.round((3500+(warm-3500)*t)/250)*250;
-}
 function tachometer(cv,G,v,L,R){
  const max=v.redline,valid=Number.isFinite(v.data.rpm);
  const ly=134,lh=8,tickH=34,tickDx=16;                 // line top and thickness; tick rise and lean
@@ -108,8 +103,9 @@ function tachometer(cv,G,v,L,R){
    if(r%2000===0)text(c,r/1000,xx+2,bottom+38,30,C.text,'center','num');
   }
  }),lx,0);
- // The shift band on the line: yellow for 500 rpm, then red to the end.
- const bs=bandStart(max,v.data.oil),yb=X(bs),rb=X(Math.min(max,bs+500));
+ // The shift band on the line: yellow from the pre-warning, red from the rev limit to the end. The DME's own variable
+ // limit when a verified profile supplies it (v.limits.source 'dme'), else estimated from the oil temperature.
+ const lim=v.limits||{warn:max-1000,limit:max-500,source:'estimate'},yb=X(lim.warn),rb=X(Math.min(max,lim.limit));
  piece(cv,yb,rb,ly,bottom,'#a07a10');piece(cv,rb,x1,ly,bottom,'#9a1824');
  const rpm=G.smooth('race-rpm-strip',valid?v.data.rpm:null,22);
  if(valid&&Number.isFinite(rpm)&&rpm>0){
@@ -125,6 +121,8 @@ function tachometer(cv,G,v,L,R){
  const value=valid?Math.round(G.hold('rpm',v.data.rpm,100)/10)*10:'--',mid=(L+R)/2;
  text(cv,value,mid+5,81,46,C.text,'right','num');
  text(cv,'RPM',mid+19,80,18,C.dim);
+ // Where the band comes from, small under the right end of the header.
+ text(cv,lim.source==='dme'?'REV LIMIT FROM DME':lim.source==='waiting'?'REV LIMIT: WAITING FOR DME':'REV LIMIT ESTIMATED FROM OIL TEMP',R,98,13,lim.source==='dme'?C.text:C.dim,'right','bold');
 }
 // Status popup, top left: shown when the status changes, gone after 10 s or when its close button is pressed.
 const ACK={sending:'Sending to DME...',accepted:'DME accepted',unconfirmed:'Not confirmed',demo:'Demo - not sent',disabled:'Enable MHD+ in Settings first',unavailable:'DME unavailable'};
@@ -162,6 +160,16 @@ function drawToast(cv,G,L){
   if(open)cv.target(cx-34,y,68,h,()=>{toast.closed=true;},'toastClose',30);
  }
 }
+// The rev limit signal finder (setting): the head unit's catalog fields that may carry the DME's rev limit, over the
+// gauges, so a photo of the screen identifies the signal.
+function drawFinder(cv,f,L,R,top,bottom){
+ cv.roundRect(L,top,R-L,bottom-top,14,'#0e1014f2');cv.strokeRoundRect(L,top,R-L,bottom-top,14,1,'#3a3f47');
+ text(cv,'REV LIMIT SIGNAL FINDER',L+24,top+34,20,C.red,'left','bold');
+ text(cv,'Fields in the head unit\'s catalog that may carry the rev limit. Send a photo of this screen. Turn off in Settings.',L+24,top+58,15,C.dim,'left');
+ if(f.error)text(cv,f.error,L+24,top+92,17,C.text,'left','bold');
+ const cols=2,colW=(R-L-48)/cols,rows=Math.max(1,Math.floor((bottom-top-90)/19));
+ f.lines.slice(0,rows*cols).forEach((l,i)=>text(cv,l.length>90?l.slice(0,88)+'…':l,L+24+Math.floor(i/rows)*colW,top+88+(i%rows)*19,14,C.text,'left'));
+}
 function draw(cv,G,t,v,act){
  // Left and right edges of the content: the whole screen's width where the kit says it is wider than the page
  // (cv.span, full-screen layout), else the page's 1600 px.
@@ -180,7 +188,8 @@ function draw(cv,G,t,v,act){
  // no wider than a fifth of the width each), centred in it.
  const top=196,band=hy-50-top,k=Math.max(0.9,Math.min(1.5,band/GAUGE_H,TW/5/180));
  const cy=Math.round(top+76*k+(band-GAUGE_H*k)/2);
- TEMP_SPECS.forEach((s,i)=>tempGauge(cv,G,s,v.data[s.key],L+TW*(i+0.5)/5,cy,v.units,k));
+ if(v.finder)drawFinder(cv,v.finder,L,R,190,hy-30);
+ else TEMP_SPECS.forEach((s,i)=>tempGauge(cv,G,s,v.data[s.key],L+TW*(i+0.5)/5,cy,v.units,k));
  // Three groups across the full width: maps 46 %, exhaust flaps 25 %, max cooling the rest.
  const gap=44,room=TW-2*gap,mw=Math.round(room*0.46),fw=Math.round(room*0.25),cw=room-mw-fw;
  const mx=L,fx=mx+mw+gap,kx=fx+fw+gap;
@@ -207,4 +216,4 @@ function draw(cv,G,t,v,act){
  drawToast(cv,G,L);
  return cv;
 }
-module.exports={draw,W,H,TEMP_SPECS,toast,bandStart};
+module.exports={draw,W,H,TEMP_SPECS,toast};
