@@ -76,46 +76,51 @@ function tempGauge(cv,G,s,value,cx,cy,units,k){
  text(cv,Math.round(convert(s.max)),cx+K(48),cy+K(92),K(17),C.dim,'center');
  text(cv,s.label,cx,cy+K(118),K(19),C.text,'center','bold');
 }
-// The RPM bar in the style of a head-up display: one slim line across the full width with a slanted tick rising
-// from it every 1,000 rpm and the even thousands in large numbers below. A yellow then red band marks the end of the
-// line (from 1,000 rpm before the redline: yellow for the first quarter, then red). The lit part of the line is M light
-// blue (iDrive 8 skin) or white (iDrive 7 skin), yellow and then red as it enters the band; ticks it has passed light in
-// its colour; it glows softly. At 150 rpm below the redline the line and ticks flash red and white as a shift light.
+// The RPM bar in the style of a head-up display: a slim line across the full width with a slanted tick rising from it
+// every 1,000 rpm and the even thousands in large numbers below. The rpm itself is a solid slanted block from 0 to the
+// current rpm, as tall as the ticks, with a white slanted needle just past its end. A yellow then red band on the line
+// marks where to shift: 1,000 rpm before the redline with a warm engine, lower while the engine oil is cold (from
+// 3,500 rpm at 40 °C or below up to the full band at 90 °C), like a warm-up limit. The block is M light blue (iDrive 8
+// skin) or white (iDrive 7 skin), yellow and then red where it reaches into the band; at 150 rpm below the redline it
+// flashes red and white as a shift light. The line, ticks and numbers are a cached layer; the band is drawn per frame.
 const hex2=(c)=>{c=c.replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16));};
 const mixc=(a,b,t)=>{const A=hex2(a),B=hex2(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');};
 const ZONE={blue:'#81c4ff',white:'#f1f3f6',yellow:'#ffc21a',red:'#ff2a3a'};
+// Where the shift band starts for an oil temperature (°C; unknown counts as warm).
+function bandStart(max,oil){
+ const warm=max-1000;if(!Number.isFinite(oil))return warm;
+ const t=Math.max(0,Math.min(1,(oil-40)/50));return Math.round((3500+(warm-3500)*t)/250)*250;
+}
 function tachometer(cv,G,v,L,R){
  const max=v.redline,valid=Number.isFinite(v.data.rpm);
- const ly=128,lh=10,tickH=30,tickDx=15,slant=4;       // line top, thickness; tick rise and lean; the line's slanted ends
- const x0=L+4,x1=R-tickDx-4,X=r=>x0+(x1-x0)*Math.max(0,Math.min(1,r/max));
- const yb=X(max-1000),rb=X(max-750);                   // the yellow band, then the red one
- // A piece of the line from a to b, its ends slanted like the ticks.
- const bar=(c,a,b,col,y0,h)=>{y0=y0==null?ly:y0;h=h==null?lh:h;if(b>a)c.quad([[a+slant,y0],[b+slant,y0],[b,y0+h],[a,y0+h]],col);};
- const tick=(c,x,col,w)=>c.line(x,ly,x+tickDx,ly-tickH,w||3,col);
+ const ly=134,lh=8,tickH=34,tickDx=16;                 // line top and thickness; tick rise and lean
+ const lean=tickDx/tickH;                               // x per px of height, for everything slanted
+ const top=ly-tickH,bottom=ly+lh;
+ const x0=L+4,x1=R-tickDx-6,X=r=>x0+(x1-x0)*Math.max(0,Math.min(1,r/max));
+ // A slanted piece from x a to b (bottom edge) between rows y0 and y1.
+ const piece=(c,a,b,y0,y1,col)=>{if(b>a)c.quad([[a+(bottom-y0)*lean,y0],[b+(bottom-y0)*lean,y0],[b+(bottom-y1)*lean,y1],[a+(bottom-y1)*lean,y1]],col);};
  const lx=Math.floor(L-24);
- cv.blit(G.layer('mdrive-rpm-hud-'+max+'-'+Math.round(L)+'-'+Math.round(R),Math.ceil(R-lx+24),190,c=>{
+ cv.blit(G.layer('mdrive-rpm-hud2-'+max+'-'+Math.round(L)+'-'+Math.round(R),Math.ceil(R-lx+24),196,c=>{
   const o=x=>x-lx;
-  // The unlit line, its band, the ticks and the numbers.
-  c.quad([[o(x0)+slant,ly],[o(yb)+slant,ly],[o(yb),ly+lh],[o(x0),ly+lh]],'#2a2e35');
-  c.quad([[o(yb)+slant,ly],[o(rb)+slant,ly],[o(rb),ly+lh],[o(yb),ly+lh]],'#8a6a10');
-  c.quad([[o(rb)+slant,ly],[o(x1)+slant,ly],[o(x1),ly+lh],[o(rb),ly+lh]],'#8a1620');
-  for(let r=0;r<=max;r+=1000){const xx=o(X(r)),red=r>=max-1000;
-   c.line(xx,ly,xx+tickDx,ly-tickH,3,red?'#8a1620':'#565c66');
-   if(r%2000===0)text(c,r/1000,xx+2,ly+lh+38,30,red?C.red:C.text,'center','num');
+  piece(c,o(x0),o(x1),ly,bottom,'#2a2e35');
+  for(let r=0;r<=max;r+=1000){const xx=o(X(r));
+   c.line(xx+lh*lean,ly,xx+lh*lean+tickDx,top,3,'#565c66');
+   if(r%2000===0)text(c,r/1000,xx+2,bottom+38,30,C.text,'center','num');
   }
  }),lx,0);
+ // The shift band on the line: yellow for 500 rpm, then red to the end.
+ const bs=bandStart(max,v.data.oil),yb=X(bs),rb=X(Math.min(max,bs+500));
+ piece(cv,yb,rb,ly,bottom,'#a07a10');piece(cv,rb,x1,ly,bottom,'#9a1824');
  const rpm=G.smooth('race-rpm-strip',valid?v.data.rpm:null,22);
  if(valid&&Number.isFinite(rpm)&&rpm>0){
   const base=v.skin==='id7'?ZONE.white:ZONE.blue,shift=rpm>=max-150,blink=shift&&Math.floor(Date.now()/90)%2===0;
   const e=X(rpm),col=x=>blink?'#ffffff':shift?ZONE.red:x>=rb?ZONE.red:x>=yb?ZONE.yellow:base;
-  // Soft glow under the lit line, then the line in its zones' colours.
   const parts=[[x0,Math.min(e,yb)],[yb,Math.min(e,rb)],[rb,e]].filter(p=>p[1]>p[0]);
-  parts.forEach(([a,b])=>{const c0=col(a);bar(cv,a-2,b+2,c0+'26',ly-4,lh+8);bar(cv,a-1,b+1,c0+'40',ly-2,lh+4);});
-  parts.forEach(([a,b])=>{const c0=col(a);bar(cv,a,b,c0);bar(cv,a,b,mixc(c0,'#ffffff',0.5),ly,3);});
-  // Ticks the line has passed light up in their zone's colour.
-  for(let r=0;r<=max;r+=1000){const xx=X(r);if(xx>e)break;tick(cv,xx,col(xx),3.5);}
-  // The line's end: a bright edge.
-  cv.line(e+slant,ly,e,ly+lh,2.5,'#ffffff');
+  // A soft glow round the block, then the block in its zones' colours with a brighter top.
+  parts.forEach(([a,b])=>piece(cv,a-3,b+3,top-4,bottom+4,col(a)+'30'));
+  parts.forEach(([a,b])=>{const c0=col(a);piece(cv,a,b,top,bottom,c0);piece(cv,a,b,top,top+5,mixc(c0,'#ffffff',0.45));piece(cv,a,b,bottom-4,bottom,mixc(c0,'#000000',0.25));});
+  // The needle: a white slanted line just past the block's end.
+  const nx=e+5;cv.line(nx,bottom,nx+(bottom-top)*lean,top,3.5,'#ffffff');
  }
  const value=valid?Math.round(G.hold('rpm',v.data.rpm,100)/10)*10:'--',mid=(L+R)/2;
  text(cv,value,mid+5,81,46,C.text,'right','num');
@@ -173,7 +178,7 @@ function draw(cv,G,t,v,act){
  const bottom=G.pageBottom(cv)-14,y=bottom-TILE_H,hy=y-10;
  // Gauges fill the band between the RPM scale (184) and the control headings: as large as it allows (up to 1.5x, and
  // no wider than a fifth of the width each), centred in it.
- const top=192,band=hy-50-top,k=Math.max(0.9,Math.min(1.5,band/GAUGE_H,TW/5/180));
+ const top=196,band=hy-50-top,k=Math.max(0.9,Math.min(1.5,band/GAUGE_H,TW/5/180));
  const cy=Math.round(top+76*k+(band-GAUGE_H*k)/2);
  TEMP_SPECS.forEach((s,i)=>tempGauge(cv,G,s,v.data[s.key],L+TW*(i+0.5)/5,cy,v.units,k));
  // Three groups across the full width: maps 46 %, exhaust flaps 25 %, max cooling the rest.
@@ -202,4 +207,4 @@ function draw(cv,G,t,v,act){
  drawToast(cv,G,L);
  return cv;
 }
-module.exports={draw,W,H,TEMP_SPECS,toast};
+module.exports={draw,W,H,TEMP_SPECS,toast,bandStart};

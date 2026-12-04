@@ -36,6 +36,10 @@ async function main(){
   let p=c2.send('map',2);fin({ok:true,sid:0x6f,data:[1,1]});await p;assert.equal(c2.state.map,2);
   p=c2.send('map',4);assert.equal(c2.state.map,2);fin({ok:true,sid:0x6f,data:[1,3]});await p;assert.equal(c2.state.map,4);
   p=c2.send('map',1);assert.equal(c2.state.map,4);fin({ok:false,reason:'x'});await p;assert.equal(c2.state.map,null);}
- console.log('PASS: confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
+ // The shift band: 3,500 rpm with cold oil, rising to 1,000 below the redline at 90 °C; unknown oil counts as warm.
+ {const {bandStart}=require('../../apps/andrei_mdrive/ui');
+  assert.equal(bandStart(8000,20),3500);assert.equal(bandStart(8000,40),3500);assert.equal(bandStart(8000,65),5250);
+  assert.equal(bandStart(8000,90),7000);assert.equal(bandStart(8000,120),7000);assert.equal(bandStart(8000,null),7000);assert.equal(bandStart(7000,90),6000);}
+ console.log('PASS: warm-up shift band, confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
