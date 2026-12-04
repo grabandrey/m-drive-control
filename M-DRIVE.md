@@ -1,4 +1,4 @@
-# M Drive 0.7.4
+# M Drive 0.7.5
 
 Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, medium burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.7.4-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.7.5-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -122,3 +122,7 @@ The segmented bar is replaced by one in the style of a head-up display (original
 
 - The rpm is now a solid slanted block from 0 to the current rpm, as tall as the ticks (they lean the same way), with a white slanted needle just past its end, in the style of a head-up display; the line, ticks and numbers stay. The block is M light blue (iDrive 8 skin) or white (iDrive 7 skin), yellow and then red where it reaches into the shift band, with a brighter top, a deeper foot and a soft glow; it flashes red and white as a shift light at 150 rpm below the redline.
 - The shift band (yellow for 500 rpm, then red to the end of the line) follows the engine oil temperature like a warm-up limit: it starts at 3,500 rpm with oil at 40 °C or colder and moves up linearly to 1,000 rpm below the redline at 90 °C (rounded to 250 rpm); with no oil reading it shows the warm position. This is a visual guide drawn by the app, not a limit read from the DME.
+
+## 0.7.5 a red rpm block
+
+The rpm block is red instead of M light blue on the iDrive 8 skin, like the head-up display; it still turns yellow where it reaches into the shift band (red beyond it). The iDrive 7 skin keeps the white block.

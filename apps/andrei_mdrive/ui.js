@@ -80,7 +80,7 @@ function tempGauge(cv,G,s,value,cx,cy,units,k){
 // every 1,000 rpm and the even thousands in large numbers below. The rpm itself is a solid slanted block from 0 to the
 // current rpm, as tall as the ticks, with a white slanted needle just past its end. A yellow then red band on the line
 // marks where to shift: 1,000 rpm before the redline with a warm engine, lower while the engine oil is cold (from
-// 3,500 rpm at 40 °C or below up to the full band at 90 °C), like a warm-up limit. The block is M light blue (iDrive 8
+// 3,500 rpm at 40 °C or below up to the full band at 90 °C), like a warm-up limit. The block is red (iDrive 8
 // skin) or white (iDrive 7 skin), yellow and then red where it reaches into the band; at 150 rpm below the redline it
 // flashes red and white as a shift light. The line, ticks and numbers are a cached layer; the band is drawn per frame.
 const hex2=(c)=>{c=c.replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16));};
@@ -113,7 +113,7 @@ function tachometer(cv,G,v,L,R){
  piece(cv,yb,rb,ly,bottom,'#a07a10');piece(cv,rb,x1,ly,bottom,'#9a1824');
  const rpm=G.smooth('race-rpm-strip',valid?v.data.rpm:null,22);
  if(valid&&Number.isFinite(rpm)&&rpm>0){
-  const base=v.skin==='id7'?ZONE.white:ZONE.blue,shift=rpm>=max-150,blink=shift&&Math.floor(Date.now()/90)%2===0;
+  const base=v.skin==='id7'?ZONE.white:ZONE.red,shift=rpm>=max-150,blink=shift&&Math.floor(Date.now()/90)%2===0;
   const e=X(rpm),col=x=>blink?'#ffffff':shift?ZONE.red:x>=rb?ZONE.red:x>=yb?ZONE.yellow:base;
   const parts=[[x0,Math.min(e,yb)],[yb,Math.min(e,rb)],[rb,e]].filter(p=>p[1]>p[0]);
   // A soft glow round the block, then the block in its zones' colours with a brighter top.
