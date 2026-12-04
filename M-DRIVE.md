@@ -1,4 +1,4 @@
-# M Drive 0.8.0
+# M Drive 0.8.1
 
 Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, medium burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.8.0-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.8.1-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -136,3 +136,7 @@ The cluster's variable rev limit (lower while the engine is cold) comes from the
   `limitPath` is where the red zone starts; `warnPath` where the yellow pre-warning starts (default 500 rpm earlier). Values outside 1,000-12,000 rpm are ignored; a value older than 5 s, demo mode or no profile fall back to the estimate.
 - Without a profile (as shipped) the band is **estimated from the oil temperature** as in 0.7.4 (yellow from 3,500 rpm when cold up to 1,000 below the redline at 90 °C, red 500 rpm later). A small label under the header says which it is: `REV LIMIT FROM DME`, `REV LIMIT: WAITING FOR DME` (profile set, no value yet) or `REV LIMIT ESTIMATED FROM OIL TEMP`.
 - **Settings → Rev limit signal finder → On** replaces the gauges with a list of the fields in the head unit's own SOME/IP catalog (`/etc/oap/someip/someip-interfaces.json`, the one BMW's installer uses) whose field or member names look like a rev limit, warm-up limit or shift light (up to 40, as `interface  field.member`). A photo of that screen is enough to pick the candidates; the next step is to list them under `signals`, watch their values while the engine warms up, and write the verified profile.
+
+## 0.8.1 the S58's red line
+
+Without the DME's own limit (no verified `config.rpmLimits` profile, as shipped; demo; a stale value) the band now uses the G87 M2's S58 standard instead of the oil-temperature estimate: yellow from 6,700 rpm, red from the 7,200 rpm red line (never above the scale's top). The shift light flashes from 150 rpm before the red line (7,050 rpm) rather than before the scale's top. The label under the header reads `RED LINE 7,200 RPM · S58` (or `REV LIMIT FROM DME` once a verified profile supplies it). The finder and the profile support from 0.8.0 stay.

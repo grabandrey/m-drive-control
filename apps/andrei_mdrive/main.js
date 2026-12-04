@@ -53,7 +53,7 @@ mgu.run({async start(ctx) {
             skin:settings.get('skin')||'id8',mapStatus:feedback.view(control.state.map,settings.get('demo')==='on'),
             demo:settings.get('demo')==='on',connected:!!(control.link&&control.link.available),
             redline:Number(settings.get('redline'))||8000,units:settings.get('units'),page,
-            limits:(()=>{const d=data(),max=Number(settings.get('redline'))||8000;return limits.limits(max,d.oil,settings.get('demo')==='on');})(),
+            limits:limits.limits(Number(settings.get('redline'))||8000,settings.get('demo')==='on'),
             finder:settings.get('limitFinder')==='on'?limits.find():null},act);
         await ui.image('MAIN_GFX',cv);
     }

@@ -36,27 +36,26 @@ async function main(){
   let p=c2.send('map',2);fin({ok:true,sid:0x6f,data:[1,1]});await p;assert.equal(c2.state.map,2);
   p=c2.send('map',4);assert.equal(c2.state.map,2);fin({ok:true,sid:0x6f,data:[1,3]});await p;assert.equal(c2.state.map,4);
   p=c2.send('map',1);assert.equal(c2.state.map,4);fin({ok:false,reason:'x'});await p;assert.equal(c2.state.map,null);}
- // The rev limits: the estimate from the oil (3,500 rpm cold, rising to 1,000 below the redline at 90 °C), the DME's
+ // The rev limits: the S58 standard (yellow 6,700, red 7,200 rpm, never above the scale), the DME's
  // values from a verified profile while fresh, and the catalog finder.
- {const {RpmLimits,estimate,search}=require('../../apps/andrei_mdrive/rpm_limits');
-  assert.deepEqual(estimate(8000,20),{warn:3500,limit:4000});assert.deepEqual(estimate(8000,65),{warn:5250,limit:5750});
-  assert.deepEqual(estimate(8000,90),{warn:7000,limit:7500});assert.deepEqual(estimate(8000,null),{warn:7000,limit:7500});
+ {const {RpmLimits,standard,search}=require('../../apps/andrei_mdrive/rpm_limits');
+  assert.deepEqual(standard(8000),{warn:6700,limit:7200});assert.deepEqual(standard(7000),{warn:6700,limit:7000});
   let handler=null;const ctx={spec:{config:{rpmLimits:{verified:true,iface:'x.Y',field:'statusLimits',limitPath:'a.limit',factor:10}}},
    log:{warn(){}},signals:{watch:async(i,inst,f)=>{handler=f.statusLimits;return {};}}};
-  const r=new RpmLimits(ctx);assert.equal(r.limits(8000,90,false).source,'estimate');
-  await r.start();assert.equal(r.limits(8000,90,false).source,'waiting');
-  handler({a:{limit:520}});let l=r.limits(8000,30,false);assert.deepEqual(l,{warn:4700,limit:5200,source:'dme'});
-  assert.equal(r.limits(8000,30,true).source,'waiting');                    // demo: never the car's
-  assert.equal(r.limits(8000,30,false,Date.now()+6000).source,'waiting');   // stale
-  handler({a:{limit:20}});assert.equal(r.limits(8000,30,false,Date.now()).limit,5200);   // implausible values ignored
+  const r=new RpmLimits(ctx);assert.equal(r.limits(8000,false).source,'standard');
+  await r.start();assert.equal(r.limits(8000,false).source,'waiting');
+  handler({a:{limit:520}});let l=r.limits(8000,false);assert.deepEqual(l,{warn:4700,limit:5200,source:'dme'});
+  assert.equal(r.limits(8000,true).source,'waiting');                    // demo: never the car's
+  assert.equal(r.limits(8000,false,Date.now()+6000).source,'waiting');   // stale
+  handler({a:{limit:20}});assert.equal(r.limits(8000,false,Date.now()).limit,5200);   // implausible values ignored
   const unverified=new RpmLimits({spec:{config:{rpmLimits:{verified:false,iface:'a',field:'b',limitPath:'c'}}},signals:{watch:()=>{throw Error('no');}}});
-  await unverified.start();assert.equal(unverified.limits(8000,90,false).source,'estimate');
+  await unverified.start();assert.equal(unverified.limits(8000,false).source,'standard');
   const db={interfaces:{'de.bmw.A':{fields:{statusEngineSpeed2:{dataRef:'S'},statusShiftLight:{dataRef:'u8'},statusDoors:{dataRef:'D'}}}},
    datatypes:{S:{type:'struct',members:[{name:'actualValueRPMEngineCrankshaft',dataRef:'u16'},{name:'rpmEngineLimitWarmUp',dataRef:'u16'}]},D:{type:'struct',members:[{name:'open',dataRef:'u8'}]}}};
   assert.deepEqual(search(db,40),['de.bmw.A  statusEngineSpeed2.rpmEngineLimitWarmUp','de.bmw.A  statusShiftLight']);
   const fs=require('fs'),os=require('os'),f=require('path').join(os.tmpdir(),'mdrive-catalog-test.json');fs.writeFileSync(f,JSON.stringify(db));
   assert.equal(new RpmLimits({spec:{}},f).find().lines.length,2);
   assert.match(new RpmLimits({spec:{}},'/nonexistent/catalog.json').find().error,/not readable/);}
- console.log('PASS: rev limits (estimate, DME profile, staleness, demo, finder), confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
+ console.log('PASS: rev limits (S58 standard, DME profile, staleness, demo, finder), confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

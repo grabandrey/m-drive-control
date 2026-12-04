@@ -1,6 +1,6 @@
 'use strict';
 // The rev limits for the RPM bar: the DME's own variable limit (as the cluster shows it) when a vehicle-verified
-// profile names the signal, else an estimate from the engine oil temperature. Also a finder that searches the head
+// profile names the signal, else the S58's standard red line (7,200 rpm). Also a finder that searches the head
 // unit's SOME/IP catalog for fields that may carry the limit, to find that signal on the car.
 //
 // Profile (app.json config.rpmLimits; its interface and field must also be in app.json "signals"):
@@ -8,7 +8,7 @@
 //     "limitPath": "member.path",     the current (variable) rev limit: where the red zone starts
 //     "warnPath": "member.path",      optional: where the yellow pre-warning starts (default limit - 500)
 //     "factor": 1, "offset": 0 }      raw value * factor + offset = rpm
-// No guessed identifiers are bundled: without a verified profile the bar says its band is estimated.
+// No guessed identifiers are bundled: without a verified profile the bar uses the S58's fixed red line.
 const fs = require('fs');
 
 const CATALOG = '/etc/oap/someip/someip-interfaces.json';
@@ -18,14 +18,10 @@ const NAME = /redline|warm.?up|shift.?(light|point|ind|lamp|recom)|(rpm|enginesp
 
 function get(obj, path) { return String(path || '').split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj); }
 
-/** Where the shift band starts for an oil temperature (°C; unknown counts as warm): the estimate. */
-function estimate(max, oil) {
-    const warm = max - 1000;
-    if (!Number.isFinite(oil)) return { warn: warm, limit: warm + 500 };
-    const t = Math.max(0, Math.min(1, (oil - 40) / 50));
-    const warn = Math.round((3500 + (warm - 3500) * t) / 250) * 250;
-    return { warn, limit: warn + 500 };
-}
+// The G87 M2's S58: red line at 7,200 rpm, a yellow pre-warning from 6,700. Used whenever the DME's own variable limit is
+// not available (no verified profile, demo, stale); never above the scale's top.
+const S58 = { warn: 6700, limit: 7200 };
+function standard(max) { const limit = Math.min(max, S58.limit); return { warn: Math.min(limit, S58.warn), limit }; }
 
 /** Search a parsed catalog for fields and struct members whose names look like a rev limit. Returns 'iface  field.member' lines. */
 function search(db, max) {
@@ -75,14 +71,14 @@ class RpmLimits {
             },
         }, this.ctx.log, { pollMs: 1000 });
     }
-    /** { warn, limit, source: 'dme' | 'estimate' } for the bar; the DME's while fresh, else the oil-temperature estimate. */
-    limits(max, oil, demo, now) {
+    /** { warn, limit, source: 'dme' | 'standard' | 'waiting' } for the bar; the DME's while fresh, else the S58's standard. */
+    limits(max, demo, now) {
         now = now == null ? Date.now() : now;
         if (!demo && this.dme && now - this.dmeAt < STALE_MS) {
             const limit = Math.min(max, this.dme.limit);
             return { warn: Math.min(limit, this.dme.warn), limit, source: 'dme' };
         }
-        return Object.assign(estimate(max, oil), { source: this.profile ? 'waiting' : 'estimate' });
+        return Object.assign(standard(max), { source: this.profile ? 'waiting' : 'standard' });
     }
     /** The finder: candidate fields from the head unit's catalog, read once. { lines, error }. */
     find() {
@@ -97,4 +93,4 @@ class RpmLimits {
         return this.found;
     }
 }
-module.exports = { RpmLimits, estimate, search, NAME };
+module.exports = { RpmLimits, standard, S58, search, NAME };

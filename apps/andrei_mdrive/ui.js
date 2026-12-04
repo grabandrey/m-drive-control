@@ -79,10 +79,10 @@ function tempGauge(cv,G,s,value,cx,cy,units,k){
 // The RPM bar in the style of a head-up display: a slim line across the full width with a slanted tick rising from it
 // every 1,000 rpm and the even thousands in large numbers below. The rpm itself is a solid slanted block from 0 to the
 // current rpm, as tall as the ticks, with a white slanted needle just past its end. A yellow then red band on the line
-// marks where to shift: 1,000 rpm before the redline with a warm engine, lower while the engine oil is cold (from
-// 3,500 rpm at 40 °C or below up to the full band at 90 °C), like a warm-up limit. The block is red (iDrive 8
-// skin) or white (iDrive 7 skin), yellow and then red where it reaches into the band; at 150 rpm below the redline it
-// flashes red and white as a shift light. The line, ticks and numbers are a cached layer; the band is drawn per frame.
+// marks the red line: the DME's variable limit when a verified profile supplies it (rpm_limits.js), else the S58's
+// standard (yellow from 6,700, red from 7,200 rpm). The block is red (iDrive 8 skin) or white (iDrive 7 skin), yellow and
+// then red where it reaches into the band; 150 rpm before the red line it flashes red and white as a shift light. The
+// line, ticks and numbers are a cached layer; the band is drawn per frame.
 const hex2=(c)=>{c=c.replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16));};
 const mixc=(a,b,t)=>{const A=hex2(a),B=hex2(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');};
 const ZONE={blue:'#81c4ff',white:'#f1f3f6',yellow:'#ffc21a',red:'#ff2a3a'};
@@ -104,12 +104,12 @@ function tachometer(cv,G,v,L,R){
   }
  }),lx,0);
  // The shift band on the line: yellow from the pre-warning, red from the rev limit to the end. The DME's own variable
- // limit when a verified profile supplies it (v.limits.source 'dme'), else estimated from the oil temperature.
- const lim=v.limits||{warn:max-1000,limit:max-500,source:'estimate'},yb=X(lim.warn),rb=X(Math.min(max,lim.limit));
+ // limit when a verified profile supplies it (v.limits.source 'dme'), else the S58's standard red line (6,700 / 7,200 rpm).
+ const lim=v.limits||{warn:Math.min(max,6700),limit:Math.min(max,7200),source:'standard'},yb=X(lim.warn),rb=X(Math.min(max,lim.limit));
  piece(cv,yb,rb,ly,bottom,'#a07a10');piece(cv,rb,x1,ly,bottom,'#9a1824');
  const rpm=G.smooth('race-rpm-strip',valid?v.data.rpm:null,22);
  if(valid&&Number.isFinite(rpm)&&rpm>0){
-  const base=v.skin==='id7'?ZONE.white:ZONE.red,shift=rpm>=max-150,blink=shift&&Math.floor(Date.now()/90)%2===0;
+  const base=v.skin==='id7'?ZONE.white:ZONE.red,shift=rpm>=lim.limit-150,blink=shift&&Math.floor(Date.now()/90)%2===0;
   const e=X(rpm),col=x=>blink?'#ffffff':shift?ZONE.red:x>=rb?ZONE.red:x>=yb?ZONE.yellow:base;
   const parts=[[x0,Math.min(e,yb)],[yb,Math.min(e,rb)],[rb,e]].filter(p=>p[1]>p[0]);
   // A soft glow round the block, then the block in its zones' colours with a brighter top.
@@ -122,7 +122,7 @@ function tachometer(cv,G,v,L,R){
  text(cv,value,mid+5,81,46,C.text,'right','num');
  text(cv,'RPM',mid+19,80,18,C.dim);
  // Where the band comes from, small under the right end of the header.
- text(cv,lim.source==='dme'?'REV LIMIT FROM DME':lim.source==='waiting'?'REV LIMIT: WAITING FOR DME':'REV LIMIT ESTIMATED FROM OIL TEMP',R,98,13,lim.source==='dme'?C.text:C.dim,'right','bold');
+ text(cv,lim.source==='dme'?'REV LIMIT FROM DME':lim.source==='waiting'?'REV LIMIT: WAITING FOR DME':'RED LINE '+lim.limit.toLocaleString('en-US')+' RPM · S58',R,98,13,lim.source==='dme'?C.text:C.dim,'right','bold');
 }
 // Status popup, top left: shown when the status changes, gone after 10 s or when its close button is pressed.
 const ACK={sending:'Sending to DME...',accepted:'DME accepted',unconfirmed:'Not confirmed',demo:'Demo - not sent',disabled:'Enable MHD+ in Settings first',unavailable:'DME unavailable'};
