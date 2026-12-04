@@ -1,4 +1,4 @@
-# M Drive 0.8.5
+# M Drive 0.8.6
 
 Native rooted BMW MGU app for iDrive 7 and iDrive 8: four MHD map slots (1: 650 HP, medium burbles · 2: 650 HP, low burbles · 3: 550 HP, OEM burbles · 4: 460 HP, OEM burbles), OEM/open/closed exhaust flaps, max cooling On/Off, a full-width horizontal RPM instrument with M-color accents and four round temperature gauges: engine oil, coolant, gearbox oil and intake air. Touch and iDrive controller input. Celsius/Fahrenheit and 7,000/8,000 rpm scales.
 
@@ -10,7 +10,7 @@ From this folder run `node kit/tools/emu.js andrei_mdrive --port 8077` and open 
 
 ## Install with MGU Store
 
-The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.8.5-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
+The release ZIP is a **source repository**, not a prebuilt `.mgu` or `.tgz` application. Extract `release/m-drive-0.8.6-source.zip` at the root of a USB stick. The resulting file must be `mgu-repo/m-drive/mgu-repo.json`.
 
 On the rooted unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) already installed, open its USB page and install **M Drive**. The Store builds against that unit's BMW SDK, installs the declared GPU renderer/controller dependencies, and generates the applicable ID7/ID8 interfaces. Follow its restart prompt (ID8 installs take effect at the next head-unit start).
 
@@ -158,3 +158,7 @@ The status popup is a solid M red panel with white text, a white accent bar and 
 ## 0.8.5 popup spacing
 
 The status popup stops 20 px lower (56 px from the page top), so it has a clear gap under the header.
+
+## 0.8.6 a top widget
+
+The map and the RPM bar are one widget at the top: a rounded card with the selected map on the left (`MHD MAP n`, the power large, the burble level and its name; `SENDING` and dimmed while a map is being sent) and, after a hairline, a narrower RPM bar aligned right with the rpm reading at its top left. The map line above the map pills is gone (the widget says it). The header's "MHD+ controls" text is gone; a demo or missing vehicle link shows in the widget's top right. The status popup drops to just under the widget, so the map and rpm stay in view.

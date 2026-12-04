@@ -32,21 +32,22 @@ function option(cv,seg,i,y,label,run,key,disabled,size){
  text(cv,label,x+seg.ow/2,y+32+size*0.37,size,disabled?C.dim:C.text,'center','bold');
  if(cv.own&&!disabled)cv.target(x,y,seg.ow,TILE_H,run,key,R);
 }
-// What the selected map holds, on the MHD MAP heading line, right-aligned over the map group: the power large
-// ("650" and a small "HP"), a hairline, then the burble level as three rising bars and its name in the level's colour
-// (red max, orange medium, blue low, grey OEM). A map still being sent shows dimmed until the DME accepts it.
+// The top widget's left part: what the selected map holds. "MHD MAP 1" small, the power large ("650" and a small "HP"),
+// then the burble level as three rising bars and its name in the level's colour (red max, orange medium, blue low,
+// grey OEM). A map still being sent shows dimmed until the DME accepts it; no map known shows dashes.
 const BURBLE_COLOR={max:C.red,medium:'#ff8f1f',low:C.blue,oem:C.dim};
-function mapInfo(cv,slot,right,y,pending){
- const m=MAPS.map(slot);if(!m)return;
+function mapPanel(cv,slot,x,top,pending){
+ const m=MAPS.map(slot);
  const tw=(str,size,font)=>cv.textWidth?cv.textWidth(String(str),size,{font,literal:true}):String(str).length*size*0.55;
- const label=MAPS.BURBLES[m.burbles].toUpperCase(),color=pending?C.dim:BURBLE_COLOR[m.burbles],lit=MAPS.LEVEL[m.burbles];
- let x=right-tw(label,20,'bold');
- text(cv,label,x,y,20,color,'left','bold');
- x-=14+3*8;
- for(let k=0;k<3;k++){const hgt=8+k*6;cv.roundRect(x+k*8,y-hgt,5,hgt,2,k<lit?color:'#373c43');}
- x-=18;cv.fillRect(x,y-24,1,26,'#3a3f47');x-=18;
- text(cv,'HP',x,y,18,C.dim,'right','bold');
- text(cv,m.hp,x-tw('HP',18,'bold')-6,y,36,pending?C.dim:C.text,'right','num');
+ [C.blue,C.navy,C.red].forEach((c,i)=>cv.quad([[x+8+i*9,top+20],[x+14+i*9,top+20],[x+8+i*9,top+36],[x+2+i*9,top+36]],c));
+ text(cv,m?'MHD MAP '+m.slot:'MHD MAP',x+40,top+35,17,C.dim,'left','bold');
+ if(pending)text(cv,'SENDING',x+40+tw(m?'MHD MAP '+m.slot:'MHD MAP',17,'bold')+12,top+35,14,C.blue,'left','bold');
+ if(!m){text(cv,'--',x,top+100,60,C.dim,'left','num');text(cv,'Select a map below',x,top+134,18,C.dim,'left','bold');return;}
+ const color=pending?C.dim:BURBLE_COLOR[m.burbles],lit=MAPS.LEVEL[m.burbles];
+ text(cv,m.hp,x-2,top+100,64,pending?C.dim:C.text,'left','num');
+ text(cv,'HP',x+tw(m.hp,64,'num')+8,top+100,22,C.dim,'left','bold');
+ for(let k=0;k<3;k++){const hgt=7+k*5;cv.roundRect(x+k*8,top+134-hgt,5,hgt,2,k<lit?color:'#373c43');}
+ text(cv,MAPS.BURBLES[m.burbles].toUpperCase(),x+34,top+134,18,color,'left','bold');
 }
 const TEMP_SPECS=[
  {key:'oil',label:'ENGINE OIL',min:40,max:160,color:C.red},
@@ -118,11 +119,12 @@ function tachometer(cv,G,v,L,R){
   // The needle: a white slanted line just past the block's end.
   const nx=e+5;cv.line(nx,bottom,nx+(bottom-top)*lean,top,3.5,'#ffffff');
  }
- const value=valid?Math.round(G.hold('rpm',v.data.rpm,100)/10)*10:'--',mid=(L+R)/2;
- text(cv,value,mid+5,81,46,C.text,'right','num');
- text(cv,'RPM',mid+19,80,18,C.dim);
+ const value=valid?Math.round(G.hold('rpm',v.data.rpm,100)/10)*10:'--';
+ const vw=cv.textWidth?cv.textWidth(String(value),46,{font:'num',literal:true}):String(value).length*24;
+ text(cv,value,L,84,46,C.text,'left','num');
+ text(cv,'RPM',L+vw+10,83,18,C.dim,'left','bold');
  // Where the band comes from, small under the right end of the header.
- text(cv,lim.source==='dme'?'REV LIMIT FROM DME':lim.source==='waiting'?'REV LIMIT: WAITING FOR DME':'RED LINE '+lim.limit.toLocaleString('en-US')+' RPM · S58',R,98,13,lim.source==='dme'?C.text:C.dim,'right','bold');
+ text(cv,lim.source==='dme'?'REV LIMIT FROM DME':lim.source==='waiting'?'REV LIMIT: WAITING FOR DME':'RED LINE '+lim.limit.toLocaleString('en-US')+' RPM · S58',R,94,13,lim.source==='dme'?C.text:C.dim,'right','bold');
 }
 // Status popup, top left: shown when the status changes, gone after 10 s or when its close button is pressed.
 const ACK={sending:'Sending to DME...',accepted:'DME accepted',unconfirmed:'Not confirmed',demo:'Demo - not sent',disabled:'Enable MHD+ in Settings first',unavailable:'DME unavailable'};
@@ -145,11 +147,11 @@ function drawToast(cv,G,L){
  const h=TOAST_H,r=TOAST_R;
  const tw=cv.textWidth?cv.textWidth(toast.msg||'',TOAST_FONT,{font:'bold',literal:true}):(toast.msg||'').length*15;
  const w=Math.min(1400,Math.round(tw)+(cv.own?170:84)),x=L-6;
- // Drops in from above the top of the page (under the header) and goes back up.
+ // Drops in from above the top of the page to just under the top widget (map and RPM stay in view) and goes back up.
  // (each time it opens it starts above the page, also the first time and after a pause in frames)
  if(open&&!toast.shown){G.smooth('toast-y',null);G.smooth('toast-y',-h-30);}
  toast.shown=!!open;
- const to=open?56:-h-30,y=G.smooth('toast-y',to,15);
+ const to=open?212:-h-30,y=G.smooth('toast-y',to,15);
  if(y<=-h-24)return;
  cv.roundRect(x-4,y+2,w+8,h+8,r+3,'#00000088');
  cv.roundRect(x,y,w,h,r,C.red);
@@ -187,31 +189,35 @@ function draw(cv,G,t,v,act){
  cv.clear(C.bg);
  if(sp)cv.fillRect(sp.x0,38,sp.x1-sp.x0,G.pageBottom(cv)-30,C.bg);
  G.frame(cv,t,['M Drive'],0,[]);
- [C.blue,C.navy,C.red].forEach((c,i)=>cv.quad([[L+2+i*12,56],[L+10+i*12,56],[L+2+i*12,80],[L-6+i*12,80]],c));
- text(cv,'M Drive',L+48,77,25,C.text,'left','bold');
- text(cv,v.demo?'DEMO - VEHICLE COMMANDS OFF':v.connected?'MHD+ controls':'Vehicle link unavailable',R,77,17,v.demo?C.blue:C.dim,'right');
- tachometer(cv,G,v,L,R);
+ // The top widget: one card, the selected map on the left, a hairline, the RPM bar on the right.
+ const slots=MAPS.MAPS.map(m=>m.slot),idx=n=>{const i=slots.indexOf(n);return i<0?null:i;};
+ // The map pill follows a verified live read-back when there is one, else the map the DME accepted.
+ const mapSel=Number.isInteger(v.mapStatus.active)?v.mapStatus.active:v.state.map;
+ const mapPending=v.mapAck&&v.mapAck.status==='sending'?v.mapAck.slot:null;
+ const WT=46,WB=194,PADX=30,split=L+Math.max(330,Math.round(TW*0.25));
+ cv.roundRect(L,WT,TW,WB-WT,24,C.surface);
+ cv.gradientRect(L+24,WT+1,TW-48,40,[[0,'#ffffff0a'],[1,'#ffffff00']]);
+ cv.strokeRoundRect(L,WT,TW,WB-WT,24,1,'#2a2e35');
+ cv.fillRect(split,WT+22,1,WB-WT-44,'#2f343b');
+ mapPanel(cv,Number.isInteger(mapPending)?mapPending:mapSel,L+PADX,WT,Number.isInteger(mapPending));
+ // only when something is off: demo, or no vehicle link (the red line label sits under it)
+ if(v.demo||!v.connected)text(cv,v.demo?'DEMO - VEHICLE COMMANDS OFF':'VEHICLE LINK UNAVAILABLE',R-PADX,WT+32,14,v.demo?C.blue:'#ff8f1f','right','bold');
+ tachometer(cv,G,v,split+PADX+10,R-PADX);
  // Controls sit on the bottom of the screen (14 px clear); the gauges are centred in the room between them and the bar.
  const bottom=G.pageBottom(cv)-14,y=bottom-TILE_H,hy=y-10;
  // Gauges fill the band between the RPM scale (184) and the control headings: as large as it allows (up to 1.5x, and
  // no wider than a fifth of the width each), centred in it.
- const top=196,band=hy-50-top,k=Math.max(0.9,Math.min(1.5,band/GAUGE_H,TW/5/180));
+ const top=206,band=hy-50-top,k=Math.max(0.9,Math.min(1.5,band/GAUGE_H,TW/5/180));
  const cy=Math.round(top+76*k+(band-GAUGE_H*k)/2);
- if(v.finder)drawFinder(cv,v.finder,L,R,190,hy-30);
+ if(v.finder)drawFinder(cv,v.finder,L,R,204,hy-30);
  else TEMP_SPECS.forEach((s,i)=>tempGauge(cv,G,s,v.data[s.key],L+TW*(i+0.5)/5,cy,v.units,k));
  // Three groups across the full width: maps 46 %, exhaust flaps 25 %, max cooling the rest.
  const gap=44,room=TW-2*gap,mw=Math.round(room*0.46),fw=Math.round(room*0.25),cw=room-mw-fw;
  const mx=L,fx=mx+mw+gap,kx=fx+fw+gap;
  heading(cv,'MHD MAP',mx,hy,v.source&&v.source.map);
- // The map pill follows a verified live read-back when there is one, else the map the DME accepted.
- const slots=MAPS.MAPS.map(m=>m.slot),idx=n=>{const i=slots.indexOf(n);return i<0?null:i;};
- const mapSel=Number.isInteger(v.mapStatus.active)?v.mapStatus.active:v.state.map;
- const mapPending=v.mapAck&&v.mapAck.status==='sending'?v.mapAck.slot:null;
  const maps=segment(cv,G,'map',mx,y,mw,4,idx(mapSel),idx(mapPending));
- // The pills say only the slot number; the line above says what the selected map holds.
+ // The pills say only the slot number; the widget at the top says what the selected map holds.
  MAPS.MAPS.forEach((m,i)=>option(cv,maps,i,y,String(m.slot),()=>act('map',m.slot),'map'+m.slot,v.busy,32));
- if(Number.isInteger(mapPending))mapInfo(cv,mapPending,mx+mw,hy+2,true);
- else if(Number.isInteger(mapSel))mapInfo(cv,mapSel,mx+mw,hy+2,false);
  heading(cv,'EXHAUST FLAPS',fx,hy,v.source&&v.source.flap);
  const FLAPS=['OEM','OPEN','CLOSED'],fi=FLAPS.indexOf(v.state.flap);
  const flaps=segment(cv,G,'flap',fx,y,fw,3,fi<0?null:fi);
