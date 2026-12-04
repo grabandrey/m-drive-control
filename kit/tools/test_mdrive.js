@@ -78,11 +78,13 @@ async function main(){
   const vw=rb.view();assert.match(vw.lines[0],/64FD  ASG_EL_AGK .*00 64/);assert.match(vw.lines[1],/no: request out of range/);
   const busy=new Readback(()=>({available:true,readDid:async()=>{throw Error('sent');}}),null,()=>true);await busy.poll();
  }
- // The widget's icons draw on both surfaces, one layer per burble level, inside their layers.
+ // The widget's icons (Fluent Emoji 3D): one rectangle per device pixel, none for transparent pixels, faded on request.
  {const I=require('../../apps/andrei_mdrive/icons');const record=require('../runtime/record');const {Canvas}=require('../runtime/canvas');
-  for(const lv of ['max','medium','low','oem']){const r=new record.Recorder(I.TIP_W,I.TIP_H);I.drawTip(r,lv);assert.ok(r.n>0);const c=new Canvas(I.TIP_W,I.TIP_H);I.drawTip(c,lv);
-   assert.equal(c.d[(20*I.TIP_W+I.TIP_W-2)*4+3],0);}
-  const c=new Canvas(I.ECU_W,I.ECU_H);I.drawEcu(c);assert.ok(c.d[(25*I.ECU_W+29)*4+3]>0);}
+  const px=I.scaled('fire',54);assert.equal(px.length,54*54*4);assert.equal(px[3],0);assert.ok(px[(40*54+27)*4+3]>200);
+  for(const sc of [1,1.5]){const r=new record.Recorder(55,55,{textScale:sc});const n=I.draw(r,'gear',54,sc);assert.ok(n>500&&n<Math.round(54*sc)**2);
+   const f=new Float32Array(r.u.buffer,0,r.n);assert.ok(Math.abs(f[4]-1/sc)<1e-6);}            // first rect one device pixel tall
+  const c=new Canvas(55,55);I.draw(c,'gear',54,1);const d=new Canvas(55,55);I.draw(d,'gear',54,1,0.3);
+  let a1=0,a2=0;for(let i=3;i<c.d.length;i+=4){a1+=c.d[i];a2+=d.d[i];}assert.ok(a2<a1*0.5&&a2>0);}
  console.log('PASS: widget icons, MHD state kept over restarts, read-back probe, rev limits (S58 standard, DME profile, staleness, demo, finder), confirmed state kept in flight, map table (power and burbles per slot), disabled/demo isolation, every command encoding, RPM guard, rejection, timeout, concurrent presses, reset during request, disconnect');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

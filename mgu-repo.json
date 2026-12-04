@@ -34,7 +34,7 @@
       "path": "apps/andrei_mdrive",
       "manifest": "app.json",
       "title": "M Drive",
-      "version": "0.8.9",
+      "version": "0.9.0",
       "mguHmi": [
         "ID7",
         "ID8"

@@ -38,7 +38,7 @@ function option(cv,seg,i,y,label,run,key,disabled,size){
 // grey OEM). A map still being sent shows dimmed until the DME accepts it; no map known shows dashes.
 const BURBLE_COLOR={max:C.red,medium:'#ff8f1f',low:C.blue,oem:C.dim};
 const tw=(cv,str,size,font)=>cv.textWidth?cv.textWidth(String(str),size,{font,literal:true}):String(str).length*size*0.55;
-// Two blocks side by side under the "MHD MAP n" line: the ECU and the power, then the exhaust tip and the burble level.
+// Two blocks side by side under the "MHD MAP n" line: a gear and the power, then fire and the burble level (icons.js).
 // Their positions are fixed (the widest power and level), so the RPM bar beside them never moves. Returns the right edge.
 function mapPanel(cv,G,slot,x,top,pending){
  const m=MAPS.map(slot);
@@ -46,10 +46,10 @@ function mapPanel(cv,G,slot,x,top,pending){
  const head=m?'MHD MAP '+m.slot:'MHD MAP';
  text(cv,head,x+40,top+35,17,C.dim,'left','bold');
  if(pending)text(cv,'SENDING',x+40+tw(cv,head,17,'bold')+12,top+35,14,C.blue,'left','bold');
- const hx=x+ICONS.ECU_W+10,hpW=tw(cv,'650',60,'num')+8+tw(cv,'HP',22,'bold');
- const bx=hx+hpW+34,lx=bx+ICONS.TIP_W-4,labW=Math.max(tw(cv,'MEDIUM',24,'bold'),36+tw(cv,'BURBLES',14,'bold'));
- ICONS.ecu(cv,G,x,top+74);
- ICONS.tip(cv,G,bx,top+82,m?m.burbles:'oem');
+ const IS=54,hx=x+IS+12,hpW=tw(cv,'650',60,'num')+8+tw(cv,'HP',22,'bold');
+ const bx=hx+hpW+34,lx=bx+IS+10,labW=Math.max(tw(cv,'MEDIUM',24,'bold'),36+tw(cv,'BURBLES',14,'bold'));
+ ICONS.icon(cv,G,'gear',x,top+73,IS);
+ ICONS.icon(cv,G,'fire',bx,top+73,IS,!m||m.burbles==='oem'?0.3:0);   // faded for OEM burbles
  if(!m){text(cv,'--',hx,top+124,60,C.dim,'left','num');text(cv,'SELECT',lx,top+108,20,C.dim,'left','bold');text(cv,'A MAP BELOW',lx,top+130,14,C.dim,'left','bold');return lx+labW;}
  const color=pending?C.dim:BURBLE_COLOR[m.burbles],lit=MAPS.LEVEL[m.burbles];
  text(cv,m.hp,hx-2,top+124,60,pending?C.dim:C.text,'left','num');
