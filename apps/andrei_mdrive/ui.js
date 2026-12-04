@@ -73,26 +73,73 @@ function tempGauge(cv,G,s,value,cx,cy,units){
  text(cv,Math.round(convert(s.max)),cx+40,cy+76,15,C.dim,'center');
  text(cv,s.label,cx+0,cy+98,18,C.text,'center','bold');
 }
+// The RPM bar as a glass tube: a recessed dark track with a bevelled rim, a lit fill shaded top to bottom
+// like a rounded surface, a glow at its leading edge, and a glass gloss with a specular streak over it all.
+const hex2=(c)=>{c=c.replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16));};
+const mixc=(a,b,t,alpha)=>{const A=hex2(a),B=hex2(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')+(alpha==null?'':Math.round(alpha*255).toString(16).padStart(2,'0'));};
+const TACH={x:30,y:108,h:40,skew:18};
+// A horizontal slice of the slanted bar between x a..b (at its bottom edge) and rows y0..y1.
+function slice(c,a,b,y0,y1,color){
+ const {y,h,skew}=TACH,off=yy=>skew*(1-(yy-y)/h);
+ if(b<=a)return;
+ c.quad([[a+off(y0),y0],[b+off(y0),y0],[b+off(y1),y1],[a+off(y1),y1]],color);
+}
+// Shade a..b with colour stops [[t,colour,alpha?]...] from top (t 0) to bottom (t 1), in 2 px rows.
+function shade(c,a,b,stops,from,to){
+ const {y,h}=TACH;from=from||0;to=to==null?1:to;
+ for(let r=Math.round(y+h*from);r<Math.round(y+h*to);r+=2){
+  const t=(r+1-y)/h;let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;
+  const A=stops[k],B=stops[k+1],u=Math.max(0,Math.min(1,(t-A[0])/((B[0]-A[0])||1)));
+  const al=A[2]==null&&B[2]==null?null:(A[2]==null?1:A[2])+((B[2]==null?1:B[2])-(A[2]==null?1:A[2]))*u;
+  slice(c,a,b,r,Math.min(r+2,y+h),mixc(A[1],B[1],u,al));
+ }
+}
+const FILL={
+ blue:[[0,'#e4f2ff'],[0.18,'#a9d6ff'],[0.5,'#6fb6f5'],[0.82,'#2f7cc4'],[1,'#1b4f86']],
+ white:[[0,'#ffffff'],[0.2,'#f1f3f6'],[0.55,'#cfd4db'],[0.85,'#8f96a0'],[1,'#626973']],
+ red:[[0,'#ffb3ba'],[0.18,'#ff5a68'],[0.5,'#ed172d'],[0.82,'#a80f20'],[1,'#650812']]
+};
 function tachometer(cv,G,v){
- const x=30,w=W-60,y=108,h=40,max=v.redline,valid=Number.isFinite(v.data.rpm);
- const fraction=n=>Math.max(0,Math.min(1,n/max)),X=n=>x+(w-18)*fraction(n);
- const strip=(c,a,b,color)=>{if(b>a)c.quad([[a+18,y],[b+18,y],[b,y+h],[a,y+h]],color);};
- cv.blit(G.layer('motorsport-rpm-strip-v2-'+max,W,192,c=>{
-  strip(c,x,X(max),'#25292f');
-  strip(c,X(max-1000),X(max),'#591823');
-  c.line(x,y+h+5,X(max),y+h+5,1,C.edge);
+ const {x,y,h,skew}=TACH,w=W-60,max=v.redline,valid=Number.isFinite(v.data.rpm);
+ const fraction=n=>Math.max(0,Math.min(1,n/max)),X=n=>x+(w-skew)*fraction(n);
+ cv.blit(G.layer('motorsport-rpm-glass-'+max,W,192,c=>{
+  const end=X(max),warn=X(max-1000);
+  // Bezel: a dark outer rim, lit along the bottom edge like a chamfer catching light.
+  c.quad([[x+skew-3,y-4],[end+skew+4,y-4],[end+3,y+h+4],[x-4,y+h+4]],'#1c1f25');
+  c.quad([[x+skew-2,y-3],[end+skew+3,y-3],[end+2,y+h+3],[x-3,y+h+3]],'#07080a');
+  slice(c,x-3,end+3,y+h+2,y+h+4,'#59606b');
+  // Recessed track: darkest under the top rim (inner shadow), lifting towards the bottom.
+  shade(c,x,warn,[[0,'#050608'],[0.25,'#15181d'],[1,'#2b3038']]);
+  shade(c,warn,end,[[0,'#140407'],[0.25,'#3a0d15'],[1,'#5e1724']]);
+  c.line(x+skew,y,end+skew,y,1,'#000000');
+  // Scale.
+  c.line(x,y+h+8,X(max),y+h+8,1,C.edge);
   for(let n=0;n<=max;n+=250){const major=n%1000===0,xx=X(n);
-   c.line(xx,y+h+5,xx,y+h+(major?14:9),major?2:1,n>=max-1000?C.red:C.dim);
-   if(major)text(c,n/1000,xx,181,20,n>=max-1000?C.red:C.text,n===0?'left':n===max?'right':'center','bold');
+   c.line(xx,y+h+8,xx,y+h+(major?17:12),major?2:1,n>=max-1000?C.red:C.dim);
+   if(major)text(c,n/1000,xx,184,20,n>=max-1000?C.red:C.text,n===0?'left':n===max?'right':'center','bold');
   }
  }),0,0);
  const rpm=G.smooth('race-rpm-strip',valid?v.data.rpm:null,22);
  if(valid&&Number.isFinite(rpm)&&rpm>0){
-  const end=X(rpm),warn=X(max-1000);
-  strip(cv,x,Math.min(end,warn),v.skin==='id7'?C.text:C.blue);
-  if(end>warn)strip(cv,warn,end,C.red);
-  cv.line(end+18,y,end,y+h,3,C.text);
+  const end=X(rpm),warn=X(max-1000),lit=v.skin==='id7'?FILL.white:FILL.blue,glow=v.skin==='id7'?'#ffffff':C.blue;
+  shade(cv,x,Math.min(end,warn),lit);
+  if(end>warn)shade(cv,warn,end,FILL.red);
+  const edge=end>warn?C.red:glow;
+  // Light spilling into the track ahead of the fill, fading out.
+  for(let i=0;i<6;i++)slice(cv,end+i*3,end+i*3+3,y+1,y+h,edge+Math.round(70*Math.pow(1-i/6,2)).toString(16).padStart(2,'0'));
+  // Light reflected on the floor under the bar.
+  for(let i=0;i<4;i++)cv.fillRect(x,y+h+4+i,Math.max(0,end-x),1,edge+Math.round(60*(1-i/4)).toString(16).padStart(2,'0'));
+  // Leading edge: a hot white line.
+  cv.line(end+skew,y,end,y+h,3,'#ffffff');
  }
+ // Glass over everything: a broad gloss on the upper half and a sharp specular streak near the top.
+ cv.blit(G.layer('motorsport-rpm-gloss-'+max,W,192,c=>{
+  const end=X(max);
+  shade(c,x,end,[[0,'#ffffff',0.30],[0.12,'#ffffff',0.16],[0.45,'#ffffff',0.04],[0.5,'#ffffff',0]],0,0.5);
+  slice(c,x+30,end-40,y+3,y+5,'#ffffff59');
+  // A faint second reflection low on the glass.
+  slice(c,x+60,end-120,y+h-7,y+h-6,'#ffffff1a');
+ }),0,0);
  const value=valid?Math.round(G.hold('rpm',v.data.rpm,100)/10)*10:'--';
  text(cv,value,805,81,46,C.text,'right','num');
  text(cv,'RPM',819,80,18,C.dim);
